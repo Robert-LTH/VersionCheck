@@ -10,6 +10,8 @@ function Get-ScriptSettings {
         PSADTSource = $null
         TeamsWebhookUri = $null
         ReportPath = $null
+        MalwareScanProvider = 'None'
+        MalwareScanTimeoutSeconds = 120
     }
 
     if ($ConfigPath) {
@@ -23,6 +25,21 @@ function Get-ScriptSettings {
             throw 'Settings JSON could not be parsed.'
         }
         foreach ($Property in $Config.PSObject.Properties) {
+            if ($Property.Name -eq 'MalwareScanProvider') {
+                if ($Property.Value -isnot [string] -or $Property.Value -notin @('None', 'Defender')) {
+                    throw 'MalwareScanProvider must be None or Defender.'
+                }
+                $Settings.MalwareScanProvider = $Property.Value
+                continue
+            }
+            if ($Property.Name -eq 'MalwareScanTimeoutSeconds') {
+                if (($Property.Value -isnot [int] -and $Property.Value -isnot [long]) -or
+                    $Property.Value -lt 1 -or $Property.Value -gt 3600) {
+                    throw 'MalwareScanTimeoutSeconds must be an integer from 1 to 3600.'
+                }
+                $Settings.MalwareScanTimeoutSeconds = [int]$Property.Value
+                continue
+            }
             if ($Property.Name -notin @('ApplicationShare', 'XMLFileName', 'PSADTSource', 'ReportPath')) {
                 throw "Unsupported setting '$($Property.Name)'. Supply Teams credentials through VERSIONCHECK_TEAMS_WEBHOOK_URI."
             }

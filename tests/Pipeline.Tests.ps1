@@ -43,12 +43,24 @@ function Invoke-VersionCheck {
     Write-FixtureFile 'Invoke-DownloadUnknownVersion.ps1' @'
 function Invoke-DownloadUnknownVersion {
     param($InputObject, $Settings)
+    $FixtureFile = [pscustomobject]@{
+        FileName = 'installer.msi'
+        Uri = 'https://downloads.example.test/installer.msi?secret=hidden#f'
+        Sha256 = 'expected'
+        ExpectedSha256 = 'expected'
+        Verified = $true
+        MalwareScan = [pscustomobject]@{ Provider = 'Microsoft Defender Antivirus'; Verdict = 'Clean'; Sha256 = 'expected' }
+    }
+    if ($InputObject.Name -eq 'Blocked') {
+        $FixtureFile.MalwareScan.Verdict = 'RejectedOrScanError'
+        $Exception = [InvalidOperationException]::new('Synthetic scanner failure with example secret.')
+        $Exception.Data['VersionCheckMalwareScanFiles'] = @($FixtureFile)
+        throw $Exception
+    }
     Set-Content -LiteralPath (Join-Path $PSScriptRoot 'packaged.txt') -Value $InputObject.Name
     $InputObject | Add-Member PackageStatus 'Published'
     $InputObject | Add-Member PackagePath $InputObject.Path
-    $InputObject | Add-Member PackageFiles @(
-        [pscustomobject]@{ FileName = 'installer.msi'; Uri = 'https://downloads.example.test/installer.msi?secret=hidden#f'; Sha256 = 'expected'; ExpectedSha256 = 'expected'; Verified = $true }
-    )
+    $InputObject | Add-Member PackageFiles @($FixtureFile)
     $InputObject
 }
 function Invoke-RestMethod {
@@ -57,7 +69,7 @@ function Invoke-RestMethod {
     Set-Content -LiteralPath (Join-Path $PSScriptRoot 'teams.json') -Value $Body
 }
 '@
-    foreach ($App in @('Good', 'Bad')) {
+    foreach ($App in @('Good', 'Bad', 'Blocked')) {
         New-Item -ItemType Directory -Path (Join-Path $Fixture "Applications/$App") -Force | Out-Null
         Write-FixtureFile "Applications/$App/Recipe.xml" '<application><work><version/><download/></work></application>'
     }
@@ -78,9 +90,13 @@ function Invoke-RestMethod {
     Assert-Equal $LASTEXITCODE 1 'An application failure should fail the run after processing the catalog'
     $Raw = Get-Content -LiteralPath $Override -Raw
     $Report = $Raw | ConvertFrom-Json
-    Assert-Equal $Report.Applications.Count 2 'Report should show successes and failures'
+    Assert-Equal $Report.Applications.Count 3 'Report should show successes and failures'
     Assert-Equal $Report.Applications[0].Status 'Failed' 'Bad app should be visibly failed'
-    Assert-Equal $Report.Applications[1].Status 'Published' 'Good app should still be packaged'
+    Assert-Equal $Report.Applications[1].Status 'Failed' 'Rejected scan should appear as failed'
+    Assert-Equal $Report.Applications[1].Error 'Required malware scan failed.' 'Report should show the failing scan phase'
+    Assert-Equal $Report.Applications[1].Files[0].MalwareScan.Verdict 'RejectedOrScanError' 'Report should retain blocked scan details'
+    Assert-Equal $Report.Applications[2].Status 'Published' 'Good app should still be packaged'
+    Assert-Equal $Report.Applications[2].Files[0].MalwareScan.Verdict 'Clean' 'Report should retain a clean scan verdict'
     Assert-Equal $Report.Applications[1].Files[0].Uri 'https://downloads.example.test/installer.msi' 'Report should omit query and fragment'
     Assert-Equal ($Raw -match 'pseudo-token|example secret|secret=hidden') $false 'Report should not expose synthetic secrets'
     Assert-Equal $Report.TeamsStatus 'Sent' 'Teams should run after packaging when both flags are set'
