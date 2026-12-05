@@ -32,6 +32,7 @@
 			<pattern>^([0-9\.]+)</pattern>
 		</known>
 	</version>
+	<!-- Optional sha256 attribute: set it to the publisher's expected checksum for this version. -->
 	<download>
 		<uri>http[s]://url.to.some.software.info</uri>
 		<patterns>
@@ -55,4 +56,13 @@
 		<filter></filter>
 	</download>
 	-->
+    <!-- Opt-in GitHub version discovery: replace the version/unknown element
+         with <unknown type="github"/> and add a single-asset GitHub download.
+         Existing web/regex definitions continue to work. -->
+    <!-- Optional declarative PSADT v3 deployment:
+    <deployment>
+        <installer type="msi" pattern="ExampleApp-*-x64.msi" arguments="ALLUSERS=1"/>
+        <postInstall script="Hooks/PostInstall.ps1"/>
+    </deployment>
+    -->
 </application>

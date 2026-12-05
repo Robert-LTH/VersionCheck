@@ -6,14 +6,17 @@ function Global:Get-AppVersion {
     param(
         [System.Xml.XmlElement]$AppXmlInfo,
         $Format,
-        $Path
+        $Path,
+        [switch]$IncludeIgnored
     )
     process {
         if ($Path) {
             #Write-LogEntry -Component $MyInvocation.MyCommand -FileName $Global:LogFileName -Severity 1 -Value "Local path"
             try {
-                $UnformattedString = Get-ChildItem -Directory -Path $Path | ForEach-Object {
-                        Get-FirstRegexGroupValue -Content $_.Name -Pattern $AppXmlInfo.pattern
+                $UnformattedString = Get-ChildItem -Directory -LiteralPath $Path | Where-Object Name -ne '.versioncheck-staging' | ForEach-Object {
+                        $NameVersion = Get-FirstRegexGroupValue -Content $_.Name -Pattern $AppXmlInfo.pattern
+                        $ParsedVersion = $null
+                        if ($NameVersion -and [System.Version]::TryParse($NameVersion, [ref]$ParsedVersion)) { $NameVersion }
                     } | Sort-Object -Property @{ Expression = { [System.Version]::new($_) } } | Select-Object -Last 1
             } catch {
                 $UnformattedString = '0.0'
@@ -81,7 +84,13 @@ function Global:Get-AppVersion {
                 $StringOutput = $UnformattedString
             }
             #Write-Debug "$StringOutput"
-            if (-not ([string]::IsNullOrEmpty($StringOutput)) -and $StringOutput -notin $AppXmlInfo.ignoreversion) {
+            if (-not [string]::IsNullOrEmpty($StringOutput)) {
+                if ($StringOutput -in $AppXmlInfo.ignoreversion) {
+                    if ($IncludeIgnored) {
+                        [pscustomobject]@{ Object = $null; String = $StringOutput; Ignored = $true }
+                    }
+                    return
+                }
                 if ($StringOutput -notmatch '\.') {
                     $StringOutput = "{0}.0" -f $StringOutput
                 }
