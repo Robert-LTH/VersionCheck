@@ -1,0 +1,30 @@
+name: Test VersionCheck advisory reporting
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/test-advisories.yml'
+      - 'Get-VersionCheckAdvisories.ps1'
+      - 'Get-ScriptSettings.ps1'
+      - 'versionscript.ps1'
+      - 'tests/Advisories.Tests.ps1'
+      - 'tests/Pipeline.Tests.ps1'
+      - 'tests/fixtures/advisories/**'
+permissions:
+  contents: read
+
+jobs:
+  advisory-tests:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-2025]
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: pwsh -NoLogo -NoProfile -File ./tests/Advisories.Tests.ps1
+        shell: pwsh
+      - run: pwsh -NoLogo -NoProfile -File ./tests/Pipeline.Tests.ps1
+        shell: pwsh

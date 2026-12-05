@@ -288,3 +288,40 @@ From the extracted archive on Windows:
 .\cli\VersionCheck.Cli.exe discover --app 'C:\path\to\AppInfo.xml'
 ```
 On Linux use `./cli/VersionCheck.Cli discover --app ./AppInfo.xml`.
+
+## Optional CVE advisory report (curl pilot)
+
+Enable `"CheckAdvisories": true` in the run settings, or pass
+`-CheckAdvisories` with `-ReportPath`. Add one explicit mapping as a direct
+child of the relevant `<application>` element:
+
+```xml
+<advisory provider="curl" product="curl/curl"/>
+```
+
+A read-only example is included at `examples/curl/AppInfo.xml`. Run:
+
+```powershell
+./versionscript.ps1 -Path examples/curl/AppInfo.xml -CheckAdvisories -ReportPath ./curl-report.json
+```
+
+Use the mapping only for upstream curl executables and their
+libcurl, or use `product="curl/libcurl"` for standalone upstream libcurl.
+Do not map a similarly named product or downstream build with backported
+patches. The vendor feed at <https://curl.se/docs/vuln.json> is fetched at most
+once per run, with bounded time and response size. No versions, files, or
+credentials are submitted to the feed.
+
+The JSON report adds `Applications[].Advisories` only when enabled. It
+compares the packaged and candidate versions independently, with CVE IDs,
+links, vendor ranges, fix boundaries, match confidence, and when the feed was
+fetched and each advisory modified. `FixedAccordingToSource` applies only to
+an individual CVE whose explicit fixed version the candidate reaches, and
+only if the candidate is outside all of that CVE's affected intervals.
+`NoMatchingAdvisory` is not a safety verdict. Unsupported versions (suffixes
+included), missing or ambiguous mappings, and provider problems stay unknown.
+This check never blocks packaging, replaces antivirus, or triggers deployment.
+
+Pilot verification: the [curl vendor advisory](https://curl.se/docs/CVE-2023-38545.html)
+marks upstream 8.3.0 as affected and 8.4.0 as the first fixed release for this CVE.
+That does not say 8.4.0 is free of other advisories.

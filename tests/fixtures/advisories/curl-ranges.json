@@ -1,0 +1,16 @@
+[
+  {
+    "id": "CURL-CVE-2023-38545",
+    "aliases": ["CVE-2023-38545"],
+    "modified": "2023-10-11T08:00:00Z",
+    "database_specific": {"package": "curl", "affects": "both"},
+    "affected": [{"ranges": [{"type": "SEMVER", "events": [{"introduced": "7.69.0"}, {"fixed": "8.4.0"}]}]}]
+  },
+  {
+    "id": "CURL-CVE-2099-90001",
+    "aliases": ["CVE-2099-90001"],
+    "modified": "2026-03-01T04:05:06+01:00",
+    "database_specific": {"package": "curl", "affects": "tool"},
+    "affected": [{"ranges": [{"type": "SEMVER", "events": [{"introduced": "8.3.0"}, {"fixed": "8.4.0"}, {"introduced": "8.5.0"}, {"last_affected": "8.5.2"}]}]}]
+  }
+]

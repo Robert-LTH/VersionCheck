@@ -4,7 +4,8 @@ param(
     [switch]$SendToTeams,
     [switch]$Debug,
     [string]$ConfigPath,
-    [string]$ReportPath
+    [string]$ReportPath,
+    [switch]$CheckAdvisories
 )
 
 $ErrorActionPreference = 'Stop'
@@ -13,7 +14,7 @@ $ProgressPreference = 'SilentlyContinue'
 foreach ($Script in @(
     'Get-ScriptSettings.ps1', 'Write-LogEntry.ps1', 'Get-AppVersion.ps1',
     'Read-AppInfoXMLFile.ps1', 'Invoke-VersionCheck.ps1', 'New-VersionCard.ps1',
-    'Invoke-DownloadUnknownVersion.ps1'
+    'Invoke-DownloadUnknownVersion.ps1', 'Get-VersionCheckAdvisories.ps1'
 )) {
     . (Join-Path $PSScriptRoot $Script)
 }
@@ -33,6 +34,7 @@ $Run = [ordered]@{
     Applications = @()
 }
 $Failed = $false
+$AdvisoryCache = @{}
 
 function Write-RunLog {
     param([string]$Severity, [string]$Message)
@@ -76,6 +78,9 @@ try {
     Write-RunLog -Severity 1 -Message 'VersionCheck begin'
     $Settings = Get-ScriptSettings -ConfigPath $ConfigPath
     if (-not $ReportPath) { $ReportPath = $Settings.ReportPath }
+    if (-not $PSBoundParameters.ContainsKey('CheckAdvisories')) {
+        $CheckAdvisories = [bool]$Settings.CheckAdvisories
+    }
     $RunPhase = 'Validating settings'
     if (-not $Path -and -not $Settings.ApplicationShare) {
         $Run.Error = 'Specify -Path or configure ApplicationShare.'
@@ -121,9 +126,12 @@ try {
             Files = @()
             Error = $null
         }
+        $AdvisoryDefinition = $null
+        $AdvisoryCandidate = $null
         $Phase = 'Reading the app definition'
         try {
             $App = Read-AppInfoXMLFile -FullName $File.FullName
+            if ($null -ne $App) { $AdvisoryDefinition = $App.XML }
             if ($null -eq $App -or $null -eq $App.XML.application.work) { throw 'App definition could not be read or has no work element.' }
             $Work = $App.XML.application.work
             if ($null -eq $Work.Item('versioncheck') -and $null -eq $Work.Item('version')) {
@@ -134,6 +142,9 @@ try {
                 if ($null -eq $App) { throw 'No version-check result was returned.' }
                 $Row.KnownVersion = $App.KnownVersion.String
                 $Row.LatestVersion = $App.UnknownVersion.String
+                if ($App.VersionStatus -ne 'Ignored' -and -not $App.DiscoveryError -and $null -ne $App.UnknownVersion.Object) {
+                    $AdvisoryCandidate = $Row.LatestVersion
+                }
                 if ($App.VersionStatus -eq 'Ignored') {
                     $Row.Status = 'Ignored'
                 } elseif ($App.DiscoveryError -or $null -eq $App.UnknownVersion.Object -or $Row.LatestVersion -eq '0.0') {
@@ -168,6 +179,18 @@ try {
             $Row.Error = "$Phase failed."
             $Failed = $true
             Write-Warning "$($Row.Name): $($Row.Error)"
+        }
+        if ($CheckAdvisories) {
+            try {
+                $Row.Advisories = Get-VersionCheckAdvisories -Definition $AdvisoryDefinition -Cache $AdvisoryCache `
+                    -KnownVersion $Row.KnownVersion -CandidateVersion $AdvisoryCandidate
+            } catch {
+                # An optional report lookup must never alter packaging or log provider payloads.
+                $Row.Advisories = [pscustomobject]@{
+                    Coverage = 'Unknown'; KnownStatus = 'Unknown'; CandidateStatus = 'Unknown'
+                    Diagnostic = 'AdvisoryEvaluationFailed'; Findings = @()
+                }
+            }
         }
         $Rows.Add([pscustomobject]$Row)
         $Severity = if ($Row.Status -eq 'Failed') { '3' } else { '1' }

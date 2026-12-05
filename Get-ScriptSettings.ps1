@@ -10,6 +10,7 @@ function Get-ScriptSettings {
         PSADTSource = $null
         TeamsWebhookUri = $null
         ReportPath = $null
+        CheckAdvisories = $false
         MalwareScanProvider = 'None'
         MalwareScanTimeoutSeconds = 120
     }
@@ -25,6 +26,11 @@ function Get-ScriptSettings {
             throw 'Settings JSON could not be parsed.'
         }
         foreach ($Property in $Config.PSObject.Properties) {
+            if ($Property.Name -eq 'CheckAdvisories') {
+                if ($Property.Value -isnot [bool]) { throw 'CheckAdvisories must be a Boolean.' }
+                $Settings.CheckAdvisories = $Property.Value
+                continue
+            }
             if ($Property.Name -eq 'MalwareScanProvider') {
                 if ($Property.Value -isnot [string] -or $Property.Value -notin @('None', 'Defender')) {
                     throw 'MalwareScanProvider must be None or Defender.'
