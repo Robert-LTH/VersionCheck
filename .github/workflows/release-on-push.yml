@@ -1,0 +1,128 @@
+name: Build and release VersionCheck
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+    paths:
+      - '.github/workflows/release-on-push.yml'
+      - 'scripts/Build-Release.ps1'
+      - 'src/**'
+      - 'tests/**'
+
+permissions: {}
+
+concurrency:
+  group: versioncheck-release-${{ github.event_name }}-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.event_name == 'pull_request' || (github.ref_name == github.event.repository.default_branch && !github.event.deleted)
+    name: Build ${{ matrix.rid }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - rid: linux-x64
+            os: ubuntu-latest
+          - rid: win-x64
+            os: windows-2025
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+      - name: Test, publish and pack
+        shell: pwsh
+        env:
+          RUNTIME_ID: ${{ matrix.rid }}
+        run: ./scripts/Build-Release.ps1 -Runtime $env:RUNTIME_ID -OutputDirectory (Join-Path $env:RUNNER_TEMP 'versioncheck-artifacts')
+      - uses: actions/upload-artifact@v4
+        with:
+          name: versioncheck-${{ matrix.rid }}
+          path: ${{ runner.temp }}/versioncheck-artifacts/
+          if-no-files-found: error
+          retention-days: 7
+
+  release:
+    if: github.event_name == 'push' && github.ref_name == github.event.repository.default_branch && !github.event.deleted
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: versioncheck-*
+          merge-multiple: true
+          path: artifacts
+      - name: Validate artifacts and publish compiled release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+
+          [[ "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ ]]
+          cd artifacts
+          files=(VersionCheck-linux-x64.tar.gz VersionCheck-win-x64.zip)
+          for file in "${files[@]}"; do test -s "$file"; done
+          tar -tzf "${files[0]}" > /dev/null
+          unzip -tq "${files[1]}"
+          sha256sum "${files[@]}" > SHA256SUMS.txt
+
+          tag="release-$GITHUB_SHA"
+          repo="$GITHUB_REPOSITORY"
+          marker="<!-- versioncheck-release:$GITHUB_SHA -->"
+          tag_commit() {
+            gh api "repos/$repo/commits/$tag" --jq .sha
+          }
+          if ! actual="$(tag_commit)"; then
+            if ! gh api --method POST "repos/$repo/git/refs" \
+              -f "ref=refs/tags/$tag" -f "sha=$GITHUB_SHA" --silent; then
+              echo "Tag creation did not succeed; checking whether the ref already exists."
+            fi
+            actual="$(tag_commit)"
+          fi
+          if [[ "$actual" != "$GITHUB_SHA" ]]; then
+            echo "::error::Existing release tag targets a different commit."
+            exit 1
+          fi
+
+          existing_release() {
+            gh release view "$tag" --repo "$repo" --json isDraft,body,assets
+          }
+          if ! release="$(existing_release)"; then
+            gh release create "$tag" --repo "$repo" --verify-tag --draft \
+              --title "VersionCheck ${GITHUB_SHA:0:12}" --notes "$marker" --generate-notes
+            release="$(existing_release)"
+          fi
+
+          names() { jq -r '.assets[].name' | sort; }
+          expected="$(printf '%s\n' "${files[@]}" SHA256SUMS.txt | sort)"
+          if [[ "$(jq -r '.isDraft' <<< "$release")" == false ]]; then
+            if [[ "$(names <<< "$release")" != "$expected" ]]; then
+              echo "::error::The published release has unexpected assets. Review it manually."
+              exit 1
+            fi
+            echo "Release $tag is already published."
+            exit 0
+          fi
+          if ! jq -e --arg marker "$marker" '.isDraft == true and (.body | contains($marker))' \
+              <<< "$release" > /dev/null; then
+            echo "::error::An unrelated draft already exists for this tag. Review it manually."
+            exit 1
+          fi
+
+          gh release upload "$tag" "${files[@]}" SHA256SUMS.txt --repo "$repo" --clobber
+          [[ "$(existing_release | names)" == "$expected" ]]
+          gh release edit "$tag" --repo "$repo" --draft=false

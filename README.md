@@ -213,3 +213,78 @@ the agent before using this provider. A private external scanner would require
 a separate adapter and explicit approval of its data-handling rules.
 
 [Defender command-line documentation](https://learn.microsoft.com/en-us/defender-endpoint/command-line-arguments-microsoft-defender-antivirus)
+
+## Read-only .NET 10 pilot
+
+The .NET 10 pilot runs alongside the existing PowerShell entry point; no
+existing PowerShell AppInfo.xml changes or PSADT migrations are required.
+Start with the existing AutoHotkey GitHub definition:
+
+```powershell
+dotnet run --project src/VersionCheck.Cli -- discover --app 'Applications/AutoHotkey/AppInfo.xml'
+dotnet run --project tests/VersionCheck.Cli.Tests
+dotnet build src/VersionCheck.Cli -c Release
+pwsh -NoProfile -File tests/Compare-DotnetPilot.ps1 -CliDll src/VersionCheck.Cli/bin/Release/net10.0/VersionCheck.Cli.dll
+```
+
+The optional Azure DevOps jobs template `azure-pipelines.versioncheck-dotnet.yml`
+runs the comparison on Windows. The parity test uses the same saved GitHub
+response on both sides and compares results and contract shape; that fixture
+contains sample metadata and does not attest to the real installer's hash.
+Fixture mode matches the recorded repository, does not go online, and does
+not fetch or execute installer payloads. Normal live discovery fetches
+metadata only; it does not scan or publish packages or post to Teams.
+
+The CLI writes one versioned JSON result to **stdout**. It uses
+`Microsoft.Extensions.Logging` JSON console logs on **stderr** with UTC
+timestamps, stable event IDs and structured lookup outcome fields. Request
+URLs, credentials, raw response bodies and raw exception text are not logged.
+Exit code 0 denotes found or explicitly ignored; 1 means no usable version;
+2 indicates invalid arguments/configuration.
+
+### Add a version provider or configure fallback
+
+Each `IVersionSource` implements a stable key and returns a typed result,
+candidate version and optional installer, or a diagnostic code. Register a
+new provider in the CLI composition root; it does not require adding a branch
+to `VersionDiscovery`. Opt in to an ordered list under `version` using
+`sources`; when supplied, it replaces the old `unknown` element for the CLI:
+
+```xml
+<sources>
+  <source type="github">
+    <owner>example</owner>
+    <repository>example-app</repository>
+    <filter>^ExampleApp-.*-x64\.msi$</filter>
+  </source>
+  <source type="web-regex">
+    <uri>https://example.com/releases</uri>
+    <pattern>Stable version: ([0-9.]+)</pattern>
+  </source>
+</sources>
+```
+
+The first usable result wins. A deliberate ignore stops discovery. Missing,
+ambiguous and failed sources are included in the attempts even if a configured
+fallback succeeds. The existing PowerShell runner does not consume the new
+`sources` list; keep its legacy `unknown` definition if running both.
+The pilot implements GitHub Releases and a single-step UTF-8 web regex source.
+Legacy multi-step scraping, version formatting and other providers still use
+PowerShell. Typed verification, scan and package outcomes are defined for
+future migration steps; they are not executed by the pilot.
+
+## Compiled GitHub releases
+
+Pushes to the default branch publish self-contained .NET 10 builds from the
+exact pushed commit. Download `VersionCheck-win-x64.zip` or
+`VersionCheck-linux-x64.tar.gz` and check its hash against `SHA256SUMS.txt`.
+The archives include the executable discovery pilot under `cli/` and the
+remote EXE/MSI version reader under `remote-version/`. A separate .NET
+installation is not required on supported hosts. The pilot does not replace
+the PowerShell packaging, scanning, or Teams workflow.
+
+From the extracted archive on Windows:
+```powershell
+.\cli\VersionCheck.Cli.exe discover --app 'C:\path\to\AppInfo.xml'
+```
+On Linux use `./cli/VersionCheck.Cli discover --app ./AppInfo.xml`.

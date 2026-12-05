@@ -1,0 +1,25 @@
+# Jobs template. Reference from an existing Azure DevOps pipeline.
+# Uses only captured GitHub metadata; the job never installs or downloads a package.
+jobs:
+- job: VersionCheckDotnetParity
+  displayName: Verify offline PowerShell and .NET parity
+  pool:
+    vmImage: windows-latest
+  timeoutInMinutes: 10
+  steps:
+  - checkout: self
+  - task: UseDotNet@2
+    displayName: Install .NET 10 SDK
+    inputs:
+      packageType: sdk
+      version: '10.0.x'
+  - pwsh: |
+      $ErrorActionPreference = 'Stop'
+      $cliOutput = Join-Path $env:AGENT_TEMPDIRECTORY 'versioncheck-dotnet'
+      dotnet build 'src/VersionCheck.Cli/VersionCheck.Cli.csproj' --configuration Release --output $cliOutput
+      if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      dotnet run --configuration Release --project 'tests/VersionCheck.Cli.Tests/VersionCheck.Cli.Tests.csproj'
+      if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      ./tests/Compare-DotnetPilot.ps1 -CliDll (Join-Path $cliOutput 'VersionCheck.Cli.dll')
+    displayName: Build CLI and compare fixture results
+    workingDirectory: $(Build.SourcesDirectory)

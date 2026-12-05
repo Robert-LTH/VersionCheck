@@ -1,0 +1,113 @@
+using Microsoft.Extensions.Logging.Abstractions;
+using System.Net;
+using System.Text;
+
+namespace VersionCheck.Cli;
+
+internal static class DiscoveryTests
+{
+    internal static async Task RunAsync()
+    {
+        await OrdersSourcesAndPreservesFailure();
+        await RealWebSourceWorksAsFallback();
+        await DoesNotTryFallbackForIgnoredVersions();
+        await TimesOutAndTriesNextSource();
+        Console.WriteLine("Version source orchestration tests passed.");
+    }
+
+    private static VersionDiscovery With(params IVersionSource[] providers) =>
+        new(providers, NullLogger<VersionDiscovery>.Instance);
+
+    private static VersionSourceSpec Spec(string name) => new(name, new Dictionary<string, string>());
+    private static VersionRequest Request(params VersionSourceSpec[] sources) => new("Fixture", sources);
+    private static LookupResult Found(string raw) =>
+        new(LookupStatus.Found, new ReleaseCandidate(raw, Version.Parse(raw), null, "https://example.test/versions"));
+
+    private static async Task OrdersSourcesAndPreservesFailure()
+    {
+        var early = new Dummy("one", LookupStatus.TemporaryFailure);
+        var late = new Dummy("two", LookupStatus.NotFound);
+        var report = await With(early, late).DiscoverAsync(Request(Spec("one"), Spec("missing"), Spec("two")), default);
+        Check(report.Status == LookupStatus.TemporaryFailure, "A later miss hid an earlier failure.");
+        Check(report.Attempts.Select(x => x.Source).SequenceEqual(["one", "missing", "two"]), "Source order changed.");
+        Check(report.Attempts[1].Status == LookupStatus.Unsupported, "Unknown provider was not reported.");
+    }
+
+    private static async Task RealWebSourceWorksAsFallback()
+    {
+        using var http = new HttpClient(new PageHandler());
+        var early = new Dummy("github", LookupStatus.NotFound);
+        var web = new VersionSourceSpec("web-regex", new Dictionary<string, string>
+        {
+            ["uri"] = "https://example.test/versions?ticket=redact",
+            ["pattern"] = "Version: ([0-9.]+)"
+        });
+        var report = await With(early, new WebRegexVersionSource(http)).DiscoverAsync(Request(Spec("github"), web), default);
+        Check(report.Status == LookupStatus.Found && report.Candidate?.DisplayVersion == "01.2.3",
+            "Fallback didn't return the original display version.");
+        Check(report.Candidate?.ComparableVersion == new Version(1, 2, 3) &&
+            report.Candidate?.SourceUrl == "https://example.test/versions", "Fallback version or provenance incorrect.");
+        Check(report.Attempts.Select(x => x.Status).SequenceEqual([LookupStatus.NotFound, LookupStatus.Found]),
+            "Fallback attempts not included.");
+    }
+
+    private static async Task DoesNotTryFallbackForIgnoredVersions()
+    {
+        var later = new Dummy("later", LookupStatus.TemporaryFailure);
+        var result = await With(new Dummy("ignored", LookupStatus.Ignored), later)
+            .DiscoverAsync(Request(Spec("ignored"), Spec("later")), default);
+        Check(result.Status == LookupStatus.Ignored && later.Calls == 0, "Ignored version was bypassed by fallback.");
+    }
+
+    private static async Task TimesOutAndTriesNextSource()
+    {
+        var discovery = new VersionDiscovery([new Slow(), new Returning()], NullLogger<VersionDiscovery>.Instance,
+            TimeSpan.FromMilliseconds(20));
+        var result = await discovery.DiscoverAsync(Request(Spec("slow"), Spec("returning")), default);
+        Check(result.Status == LookupStatus.Found && result.Attempts[0].Diagnostic == "provider-timeout",
+            "Timeout was not visible or blocked a configured fallback.");
+    }
+
+    private static void Check(bool truth, string reason)
+    {
+        if (!truth) throw new Exception(reason);
+    }
+
+    private sealed class Dummy(string kind, LookupStatus status) : IVersionSource
+    {
+        public string Kind => kind;
+        public int Calls { get; private set; }
+
+        public Task<LookupResult> ResolveAsync(VersionSourceSpec spec, CancellationToken ct)
+        {
+            Calls++;
+            return Task.FromResult(new LookupResult(status));
+        }
+    }
+
+    private sealed class Slow : IVersionSource
+    {
+        public string Kind => "slow";
+        public async Task<LookupResult> ResolveAsync(VersionSourceSpec spec, CancellationToken ct)
+        {
+            await Task.Delay(TimeSpan.FromSeconds(10), ct);
+            throw new Exception("Test expected to cancel this source.");
+        }
+    }
+
+    private sealed class Returning : IVersionSource
+    {
+        public string Kind => "returning";
+        public Task<LookupResult> ResolveAsync(VersionSourceSpec spec, CancellationToken ct) =>
+            Task.FromResult(Found("1.2.3"));
+    }
+
+    private sealed class PageHandler : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct) =>
+            Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent("Version: 01.2.3 available", Encoding.UTF8, "text/plain")
+            });
+    }
+}
