@@ -1,0 +1,23 @@
+{
+  "url": "https://api.github.com/repos/Lexikos/AutoHotkey_L/releases/12345",
+  "html_url": "https://github.com/Lexikos/AutoHotkey_L/releases/tag/v1.1.37.02",
+  "id": 12345,
+  "tag_name": "v1.1.37.02",
+  "name": "AutoHotkey v1.1.37.02 (offline fixture)",
+  "draft": false,
+  "prerelease": false,
+  "assets": [
+    {
+      "id": 101,
+      "name": "AutoHotkey_1.1.37.02.zip",
+      "browser_download_url": "https://github.com/Lexikos/AutoHotkey_L/releases/download/v1.1.37.02/AutoHotkey_1.1.37.02.zip",
+      "digest": null
+    },
+    {
+      "id": 102,
+      "name": "AutoHotkey_1.1.37.02_setup.exe",
+      "browser_download_url": "https://github.com/Lexikos/AutoHotkey_L/releases/download/v1.1.37.02/AutoHotkey_1.1.37.02_setup.exe",
+      "digest": "sha256:0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF"
+    }
+  ]
+}
