@@ -57,6 +57,20 @@ function Get-ReportUri {
     }
 }
 
+function ConvertTo-VersionCheckFileReport {
+    param($PackageFiles)
+    foreach ($PackageFile in $PackageFiles) {
+        [pscustomobject][ordered]@{
+            FileName = $PackageFile.FileName
+            Uri = Get-ReportUri $PackageFile.Uri
+            Sha256 = $PackageFile.Sha256
+            ExpectedSha256 = $PackageFile.ExpectedSha256
+            Verified = $PackageFile.Verified
+            MalwareScan = $PackageFile.MalwareScan
+        }
+    }
+}
+
 $RunPhase = 'Reading settings (check the configuration path and JSON format)'
 try {
     Write-RunLog -Severity 1 -Message 'VersionCheck begin'
@@ -134,17 +148,7 @@ try {
                     }
                     $Row.Status = $App.PackageStatus
                     $Row.PackagePath = $App.PackagePath
-                    $Row.Files = @(
-                        foreach ($PackageFile in $App.PackageFiles) {
-                            [pscustomobject][ordered]@{
-                                FileName = $PackageFile.FileName
-                                Uri = Get-ReportUri $PackageFile.Uri
-                                Sha256 = $PackageFile.Sha256
-                                ExpectedSha256 = $PackageFile.ExpectedSha256
-                                Verified = $PackageFile.Verified
-                            }
-                        }
-                    )
+                    $Row.Files = @(ConvertTo-VersionCheckFileReport $App.PackageFiles)
                 } else {
                     $Row.Status = 'UpdateAvailable'
                 }
@@ -154,6 +158,11 @@ try {
             }
         } catch {
             $Row.Status = 'Failed'
+            $ScanFiles = $_.Exception.Data['VersionCheckMalwareScanFiles']
+            if ($ScanFiles) {
+                $Phase = 'Required malware scan'
+                $Row.Files = @(ConvertTo-VersionCheckFileReport $ScanFiles)
+            }
             # Errors returned by web clients can embed credentials and signed URLs.
             # The report identifies the failed phase without copying provider errors.
             $Row.Error = "$Phase failed."

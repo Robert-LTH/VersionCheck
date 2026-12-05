@@ -112,3 +112,29 @@ match. Supported types are `msi` and `exe`; an EXE requires silent arguments.
 Optional `preInstall`, `postInstall` and `uninstall` hooks are small trusted
 PowerShell scripts under the application directory. EXE uninstall requires
 an explicit hook. Test the generated package on Windows before rollout.
+
+## Optional malware scanning
+
+On a Windows packaging agent with PowerShell 7 and active Microsoft Defender
+Antivirus, set `"MalwareScanProvider": "Defender"` in the JSON settings.
+The setting defaults to `None`. `MalwareScanTimeoutSeconds` is the maximum
+wait per file (120 seconds by default; 1–3600 accepted). Run under an account
+allowed to invoke the Defender on-demand scanner.
+
+VersionCheck asks the local Defender engine to scan each staged download after
+hash verification and before publishing the package. Only a successful clean
+result allows publication. An unavailable scanner, timeout, changed file, or
+nonzero exit blocks the new package without touching an earlier package. Defender
+can use the same exit code for a detection and an error; both are reported as
+`RejectedOrScanError`, not classified from localized console text. The JSON
+report records the provider, verdict, scan time, SHA-256, and return code when
+available, including for a blocked scan. This gate covers new packages, not
+a retrospective audit of all packages already present.
+
+VersionCheck does not send files to any external scanning API. Windows Defender
+uses the host's existing cloud protection and automatic sample submission
+policies. If files must never leave the environment, verify those policies on
+the agent before using this provider. A private external scanner would require
+a separate adapter and explicit approval of its data-handling rules.
+
+[Defender command-line documentation](https://learn.microsoft.com/en-us/defender-endpoint/command-line-arguments-microsoft-defender-antivirus)

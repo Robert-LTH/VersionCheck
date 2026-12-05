@@ -4,6 +4,26 @@
 . "$PSScriptRoot\Get-SFLatestReleaseUri.ps1"
 . "$PSScriptRoot\Invoke-PreparePSADT.ps1"
 . "$PSScriptRoot\Get-WebFile.ps1"
+. "$PSScriptRoot\Invoke-PackageMalwareScan.ps1"
+
+function Confirm-VersionCheckPackageScan {
+    param($Files, [string]$FilesPath, $Settings)
+    if (-not $Settings.MalwareScanProvider -or $Settings.MalwareScanProvider -eq 'None') { return }
+
+    foreach ($File in $Files) {
+        $ScanPath = Join-Path $FilesPath $File.Filename
+        $Scan = Invoke-PackageMalwareScan -Path $ScanPath -Sha256 $File.Sha256 -Provider $Settings.MalwareScanProvider -TimeoutSeconds $Settings.MalwareScanTimeoutSeconds
+        $File | Add-Member -NotePropertyName MalwareScan -NotePropertyValue $Scan -Force
+        try {
+            Write-LogEntry -Severity $(if ($Scan.Verdict -eq 'Clean') { 1 } else { 3 }) -Value "Malware scan: '$($File.Filename)' verdict '$($Scan.Verdict)'." | Out-Null
+        } catch { Write-Verbose 'Could not log the malware scan verdict.' }
+        if ($Scan.Verdict -ne 'Clean') {
+            $Exception = [InvalidOperationException]::new('Required malware scan did not return a clean verdict.')
+            $Exception.Data['VersionCheckMalwareScanFiles'] = @($Files)
+            throw $Exception
+        }
+    }
+}
 
 function Global:Invoke-DownloadUnknownVersion {
     [CmdletBinding()]
@@ -42,6 +62,7 @@ function Global:Invoke-DownloadUnknownVersion {
                     throw "Existing package file failed validation: '$($File.Filename)'."
                 }
             }
+            Confirm-VersionCheckPackageScan -Files $Files -FilesPath $TargetFiles -Settings $Settings
             $Status = 'AlreadyPublished'
         } else {
             $Entries = @($InputObject.XML.application.SelectNodes('download'))
@@ -112,6 +133,7 @@ function Global:Invoke-DownloadUnknownVersion {
                 if ($null -ne $Deployment) {
                     Invoke-CompletePSADTDeployment -Destination $Stage -Deployment $Deployment -ApplicationPath $AppPath
                 }
+                Confirm-VersionCheckPackageScan -Files $Files -FilesPath $StageFiles -Settings $Settings
                 $Manifest = [ordered]@{
                     SchemaVersion = 1
                     Application = $InputObject.Name
