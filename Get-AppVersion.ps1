@@ -1,5 +1,7 @@
 . "$PSScriptRoot\Get-FtpDirList.ps1"
 . "$PSScriptRoot\Invoke-FindInWebContent.ps1"
+. "$PSScriptRoot\Get-RemoteInstallerVersion.ps1"
+. "$PSScriptRoot\Get-MicrosoftStoreVersion.ps1"
 function Global:Get-AppVersion {
     param(
         [System.Xml.XmlElement]$AppXmlInfo,
@@ -18,6 +20,23 @@ function Global:Get-AppVersion {
                     } | Sort-Object -Property @{ Expression = { [System.Version]::new($_) } } | Select-Object -Last 1
             } catch {
                 $UnformattedString = '0.0'
+            }
+        }
+        elseif ($AppXmlInfo -and $AppXmlInfo.GetAttribute('type') -eq 'msstore') {
+            $ProductId = [string]$AppXmlInfo.productId
+            if ($ProductId) {
+                $UnformattedString = Get-MicrosoftStoreVersion -ProductId $ProductId
+            } else {
+                Write-LogEntry -Severity 2 -Value 'Microsoft Store: productId is missing.' | Out-Null
+            }
+            if (-not $UnformattedString -and $AppXmlInfo.Uri -and $AppXmlInfo.patterns.pattern) {
+                $UnformattedString = Invoke-FindInWebContent -AppXmlInfo $AppXmlInfo
+            }
+        }
+        elseif ($AppXmlInfo -and $AppXmlInfo.GetAttribute('type') -in @('remote-exe', 'remote-msi')) {
+            $UnformattedString = Get-RemoteInstallerVersion -AppXmlInfo $AppXmlInfo
+            if (-not $UnformattedString -and $AppXmlInfo.Uri -and $AppXmlInfo.patterns.pattern) {
+                $UnformattedString = Invoke-FindInWebContent -AppXmlInfo $AppXmlInfo
             }
         }
         elseif ($AppXmlInfo.Uri -match '^ftp') {
