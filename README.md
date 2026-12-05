@@ -55,3 +55,35 @@ display version needs normalization. For a deployed build, set
 `VERSIONCHECK_REMOTE_VERSION_DLL` to the published assembly path if different
 from the default Release output. Normal download, checksum, and malware
 scanning are separate phases.
+
+## Query Microsoft Store catalog versions
+
+On a Windows agent with App Installer/WinGet and the
+[`Microsoft.WinGet.Client` module](https://github.com/microsoft/winget-cli/blob/master/src/PowerShell/Help/Microsoft.WinGet.Client/Find-WinGetPackage.md)
+installed, use the Store product ID as an opt-in version source:
+
+```xml
+<unknown type="msstore">
+    <productId>9NBLGGH4NNS1</productId>
+</unknown>
+```
+
+The example shows the ID format, not a guarantee that App Installer publishes
+a numeric catalog version. The probe queries only `msstore`, by exact ID. It
+does not install, download, or look up the installed app. It uses the catalog's
+default available version. Store Win32 listings can expose a version; packaged
+apps can return `Unknown`. See [Microsoft's Store metadata limitation](https://github.com/microsoft/winget-cli/issues/2374).
+
+When the Store returns no comparable version, the lookup reports it as unknown.
+Optionally configure the usual separate `uri` and `patterns` inside the same
+`unknown` element to fall back to a vendor release page. Source access and
+agreements should be prepared by an administrator; VersionCheck does not
+install prerequisites or accept agreements itself. Existing recipes are
+unchanged and the normal download workflow stays separate.
+
+To check what the current agent can see before enabling a definition:
+
+```powershell
+Find-WinGetPackage -Id '<Store-product-id>' -Source msstore -MatchOption EqualsCaseInsensitive |
+    Select-Object Id, Name, Version
+```
