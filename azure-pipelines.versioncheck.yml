@@ -1,0 +1,44 @@
+# Steps template. Include in a Windows job with PowerShell 7.
+# A caller must explicitly enable package downloads or Teams notifications.
+parameters:
+- name: configPath
+  type: string
+  default: versioncheck.settings.example.json
+- name: download
+  type: boolean
+  default: false
+- name: notifyTeams
+  type: boolean
+  default: false
+
+steps:
+- pwsh: |
+    foreach ($test in Get-ChildItem "$(Build.SourcesDirectory)/tests" -Filter '*.Tests.ps1' -File | Sort-Object Name) {
+        & pwsh -NoLogo -NoProfile -File $test.FullName
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+    }
+  displayName: Test VersionCheck and validate app definitions
+- pwsh: |
+    $arguments = @{
+        ConfigPath = $env:VC_CONFIG_PATH
+        ReportPath = Join-Path $env:BUILD_ARTIFACTSTAGINGDIRECTORY 'versioncheck.json'
+        DoDownload = $env:VC_DOWNLOAD -eq 'true'
+        SendToTeams = $env:VC_NOTIFY_TEAMS -eq 'true'
+    }
+    & "$(Build.SourcesDirectory)/versionscript.ps1" @arguments
+    if ($LASTEXITCODE) { exit $LASTEXITCODE }
+  displayName: Run VersionCheck
+  workingDirectory: $(Build.SourcesDirectory)
+  env:
+    VC_CONFIG_PATH: ${{ parameters.configPath }}
+    ${{ if eq(parameters.download, true) }}:
+      VC_DOWNLOAD: 'true'
+    ${{ if eq(parameters.notifyTeams, true) }}:
+      VC_NOTIFY_TEAMS: 'true'
+      VERSIONCHECK_TEAMS_WEBHOOK_URI: $(VersionCheckTeamsWebhookUri)
+- task: PublishPipelineArtifact@1
+  displayName: Publish VersionCheck report
+  condition: succeededOrFailed()
+  inputs:
+    targetPath: $(Build.ArtifactStagingDirectory)/versioncheck.json
+    artifact: versioncheck-report

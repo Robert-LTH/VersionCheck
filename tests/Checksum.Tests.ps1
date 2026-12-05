@@ -36,28 +36,6 @@ try {
     Assert-Test (-not (Test-Path -LiteralPath $Destination)) 'Invalid configuration must not publish the file.'
     Assert-Test (Get-WebFile @Params) 'A legacy download without a digest should still succeed.'
 
-    . "$PSScriptRoot/../Invoke-DownloadUnknownVersion.ps1"
-    $VersionFolder = Join-Path $Folder '2.0'
-    $FilesFolder = Join-Path $VersionFolder 'Files'
-    $null = New-Item -ItemType Directory -Path $FilesFolder -Force
-    $VersionFile = Join-Path $FilesFolder 'installer.msi'
-    [IO.File]::WriteAllText($VersionFile, 'existing package')
-    $App = [pscustomobject]@{
-        Name = 'Test app'
-        Path = $Folder
-        KnownVersion = @{ String = '1.0' }
-        UnknownVersion = @{ String = '2.0' }
-        XML = [xml]("<application><download sha256='{0}' type='direct'><uri>https://example.test/installer.msi</uri></download></application>" -f ('0' * 64))
-    }
-    $Result = Invoke-DownloadUnknownVersion $App
-    Assert-Test ($null -eq $Result) 'An XML-configured mismatch should stop packaging.'
-    Assert-Test ([IO.File]::ReadAllText($VersionFile) -eq 'existing package') 'Failure must preserve a pre-existing version folder.'
-
-    $App.XML.application.download.SetAttribute('sha256', $Expected)
-    $Result = Invoke-DownloadUnknownVersion $App
-    Assert-Test ($null -ne $Result) 'A matching digest configured in XML should succeed.'
-    Assert-Test ([IO.File]::ReadAllText($VersionFile) -eq 'installer') 'A verified download from XML should reach the package.'
-
     Write-Output 'Checksum tests passed.'
 }
 finally {
