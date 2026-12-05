@@ -11,7 +11,7 @@ function Assert-Equal($Actual, $Expected, $Reason) {
 }
 
 try {
-    foreach ($File in @('versionscript.ps1', 'Get-ScriptSettings.ps1', 'New-VersionCard.ps1')) {
+    foreach ($File in @('versionscript.ps1', 'Get-ScriptSettings.ps1', 'New-VersionCard.ps1', 'Get-VersionCheckAdvisories.ps1')) {
         Copy-Item -LiteralPath (Join-Path $Root $File) -Destination $Fixture
     }
     function Write-FixtureFile($Name, $Content) {
@@ -108,6 +108,20 @@ function Invoke-RestMethod {
     Assert-Equal ($Log -match 'pseudo-token|example secret|secret=hidden') $false 'Lifecycle log should not expose synthetic secrets'
     Assert-Equal (Test-Path -LiteralPath (Join-Path $Fixture 'teams.json')) $true 'Teams result should be produced'
     Assert-Equal (Test-Path -LiteralPath (Join-Path $Fixture 'override-me.json')) $false 'Explicit report path should override configured path'
+    Assert-Equal ($null -eq $ReadOnly.Applications[0].PSObject.Properties['Advisories']) $true 'Advisory lookup must be opt-in'
+    Add-Content -LiteralPath (Join-Path $Fixture 'Get-VersionCheckAdvisories.ps1') -Value @'
+function Read-CurlAdvisoryFeed { throw 'Synthetic failure with example secret.' }
+'@
+    Write-FixtureFile 'Applications/Good/Recipe.xml' '<application><work><version/><download/></work><advisory provider="curl" product="curl/curl"/></application>'
+    Write-FixtureFile 'security.json' '{"ApplicationShare":"Applications","XMLFileName":"Recipe.xml","CheckAdvisories":true,"PSADTSource":"./PSADT"}'
+    $AdvisoryReportPath = Join-Path $Fixture 'security.report.json'
+    $null = & $Runner -Path (Join-Path $Fixture 'Applications/Good/Recipe.xml') -ConfigPath (Join-Path $Fixture 'security.json') -ReportPath $AdvisoryReportPath -DoDownload
+    $AdvisoryRaw = Get-Content -LiteralPath $AdvisoryReportPath -Raw
+    $AdvisoryReport = $AdvisoryRaw | ConvertFrom-Json
+    Assert-Equal $AdvisoryReport.Succeeded $true 'Optional provider failure must not block packaging'
+    Assert-Equal $AdvisoryReport.Applications[0].Status 'Published' 'Packaging is unaffected'
+    Assert-Equal $AdvisoryReport.Applications[0].Advisories.Diagnostic 'ProviderUnavailableOrInvalid' 'Provider failure reaches report'
+    Assert-Equal ($AdvisoryRaw -match 'example secret') $false 'Report omits advisory exception details'
     Write-FixtureFile 'invalid.json' '{"ApplicationShare": secret-synthetic-value }'
     $Invalid = Join-Path $Fixture 'invalid.report.json'
     $null = & $Runner -ConfigPath (Join-Path $Fixture 'invalid.json') -ReportPath $Invalid

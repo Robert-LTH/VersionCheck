@@ -3,6 +3,7 @@
   "XMLFileName": "AppInfo.xml",
   "PSADTSource": "PSADT",
   "ReportPath": "Reports/versioncheck.json",
+  "CheckAdvisories": false,
   "MalwareScanProvider": "None",
   "MalwareScanTimeoutSeconds": 120
 }
