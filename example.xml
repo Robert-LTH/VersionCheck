@@ -32,6 +32,7 @@
 			<pattern>^([0-9\.]+)</pattern>
 		</known>
 	</version>
+	<!-- Optional sha256 attribute: set it to the publisher's expected checksum for this version. -->
 	<download>
 		<uri>http[s]://url.to.some.software.info</uri>
 		<patterns>

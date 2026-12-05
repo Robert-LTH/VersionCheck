@@ -16,10 +16,10 @@ function Global:Invoke-DownloadUnknownVersion {
     )
     process {
         Write-LogEntry -Component $MyInvocation.MyCommand -Severity 1 -Value "'$($InputObject.Name)'"
-        $InputObject.XML.application.download | ForEach-Object {
-            $CurrentElement = $_
-            if ($CurrentElement.HasAttributes) {
-                $DownloadType = $CurrentElement.Attributes[0].Value
+        $CreatedVersionFolder = $false
+        foreach ($CurrentElement in $InputObject.XML.application.download) {
+            if ($CurrentElement.HasAttribute('type')) {
+                $DownloadType = $CurrentElement.GetAttribute('type')
             }
             else {
                 $DownloadType = 'regex'
@@ -62,6 +62,7 @@ function Global:Invoke-DownloadUnknownVersion {
 
             if (-not (Test-Path -ErrorAction SilentlyContinue -Path $UnknownVersionFolder)) {
                 Write-LogEntry -Component $MyInvocation.MyCommand -FileName $Global:LogFileName -Severity 1 -Value "Prepare PSADT ($($Settings.PSADTSource)) in '$UnknownVersionFolder'"
+                $CreatedVersionFolder = $true
                 Invoke-PreparePSADT -Destination $UnknownVersionFolder -PSADTSource $Settings.PSADTSource
                 if ((Test-Path -ErrorAction SilentlyContinue -Path "$KnownVersionFolder\Deploy-Application.ps1")) {
                     Write-LogEntry -Component $MyInvocation.MyCommand -FileName $Global:LogFileName -Severity 1 -Value "Copy files from '$KnownVersionFolder'"
@@ -76,18 +77,26 @@ function Global:Invoke-DownloadUnknownVersion {
 
             #New-Item -ErrorAction Stop -ItemType Container -Path $UnknownVersionFolder\Files
             #Write-LogEntry -Component $MyInvocation.MyCommand -FileName $Global:LogFileName -Severity 1 -Value "[Invoke-DownloadUnknownVersion] Format pattern: $($InputObject.XML.application.download.format.pattern)"
-            $Result = Get-WebFile -Uri $Uri -Destination "$UnknownVersionFolder\Files" -Format $InputObject.XML.application.download.format
-            if (-not $Result) {
-                Write-LogEntry -Component $MyInvocation.MyCommand -FileName $Global:LogFileName -Severity 3 -Value "Failed to get installation file. Cleaning '$UnknownVersionFolder'"
-                Remove-Item -Force -Recurse -Path $UnknownVersionFolder
-                Write-LogEntry -Component $MyInvocation.MyCommand -FileName $Global:LogFileName -Severity 1 -Value "Removed '$UnknownVersionFolder', aborting due to error."
+            $DownloadParameters = @{
+                Uri = $Uri
+                Destination = "$UnknownVersionFolder\Files"
+                Format = $CurrentElement.format
+            }
+            if ($CurrentElement.HasAttribute('sha256')) {
+                $DownloadParameters.Sha256 = $CurrentElement.GetAttribute('sha256')
+            }
+            if (-not (Get-WebFile @DownloadParameters)) {
+                Write-LogEntry -Component $MyInvocation.MyCommand -FileName $Global:LogFileName -Severity 3 -Value "Failed to get installation file for '$($InputObject.Name)'."
+                if ($CreatedVersionFolder) {
+                    Remove-Item -Force -Recurse -LiteralPath $UnknownVersionFolder
+                }
                 return
             }
             $UnknownVersionFiles = Get-ChildItem -Path "$UnknownVersionFolder\Files\" | Select-Object -ExpandProperty Name
             if ($UnknownVersionFiles.Count -eq 1 -and $UnknownVersionFiles -match '\.msp') {
                 Write-LogEntry -Severity 1 -Value "The only file in the folder Files is '$UnknownVersionFiles', you might want to copy the full installation into the folder Files too."
             }
-            Write-Output $InputObject
         }
+        Write-Output $InputObject
     }
 }

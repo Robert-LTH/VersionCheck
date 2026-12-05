@@ -2,10 +2,13 @@ function Global:Get-WebFile {
     param(
         [string]$Uri,
         [string]$Destination,
-        $Format
+        $Format,
+        [AllowEmptyString()]
+        [string]$Sha256
     )
     begin {
         $Return = $false
+        $VerifySha256 = $PSBoundParameters.ContainsKey('Sha256')
         try {
             Get-Item -Path $Destination -ErrorAction Stop | Out-Null
         } catch {
@@ -14,7 +17,14 @@ function Global:Get-WebFile {
     }
     process {
         $Return = $false
+        $TempFileName = $null
         try {
+            if ($VerifySha256) {
+                $Sha256 = $Sha256.Trim()
+                if ($Sha256 -notmatch '\A[0-9a-fA-F]{64}\z') {
+                    throw 'Expected SHA-256 must contain exactly 64 hexadecimal characters.'
+                }
+            }
             $TempFileName = New-TemporaryFile
             $Uri = ([System.Net.WebUtility]::UrlDecode($Uri)) -replace '&amp;','&'
             #Write-LogEntry -Component $MyInvocation.MyCommand -Severity 1 -Value $TempFileName
@@ -22,10 +32,18 @@ function Global:Get-WebFile {
             #Write-LogEntry -Component $MyInvocation.MyCommand -Severity 1 -Value $Uri
             $SavedProgressPreference = $ProgressPreference
             $ProgressPreference = "SilentlyContinue"
-            $Data = Invoke-WebRequest -ErrorAction Stop -Uri $Uri -UseBasicParsing -OutFile $TempFileName -PassThru
-            $ProgressPreference = $SavedProgressPreference
+            try {
+                $Data = Invoke-WebRequest -ErrorAction Stop -Uri $Uri -UseBasicParsing -OutFile $TempFileName -PassThru
+            } finally {
+                $ProgressPreference = $SavedProgressPreference
+            }
             if ($Data.StatusCode -eq 200) {
-                #Write-LogEntry -Component $MyInvocation.MyCommand -Severity 1 -Value  "Request was successful!"
+                if ($VerifySha256) {
+                    $ActualSha256 = (Get-FileHash -LiteralPath $TempFileName.FullName -Algorithm SHA256 -ErrorAction Stop).Hash
+                    if ($ActualSha256 -ine $Sha256) {
+                        throw "SHA-256 mismatch (expected $Sha256, got $ActualSha256)."
+                    }
+                }
                 $Filename = Split-Path -Path $Uri -Leaf
                 $BannedCharacters = '\?'
                 if ($FileName -notmatch $BannedCharacters) {
@@ -66,9 +84,11 @@ function Global:Get-WebFile {
         } catch {
             Write-LogEntry -Component $MyInvocation.MyCommand -Severity 3 -Value "Tried to fetch: '$Uri' but something went wrong: $_"
         }
-    }
-    end {
-        Remove-Item -ErrorAction SilentlyContinue -Force $TempFileName
+        finally {
+            if ($TempFileName) {
+                Remove-Item -LiteralPath $TempFileName.FullName -ErrorAction SilentlyContinue -Force
+            }
+        }
         Write-Output $Return
     }
 }
