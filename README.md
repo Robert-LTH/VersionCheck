@@ -325,3 +325,13 @@ This check never blocks packaging, replaces antivirus, or triggers deployment.
 Pilot verification: the [curl vendor advisory](https://curl.se/docs/CVE-2023-38545.html)
 marks upstream 8.3.0 as affected and 8.4.0 as the first fixed release for this CVE.
 That does not say 8.4.0 is free of other advisories.
+
+## WinGet manifest inputs
+
+VersionCheck owns the application definitions. The definitions used for normal
+packaging live in `Applications/`. WinGet-only definitions and mappings live in
+`WinGet/<app>/AppInfo.xml` and `WinGet/<app>/winget.json`; they are not picked up
+by the normal packaging run. The catalog workflow checks out the same commit
+as its compiled VersionCheck release and reads those inputs in place. Only
+validated manifest YAML is proposed to the separate catalog, never the input
+files or installer binaries.

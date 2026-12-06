@@ -1,0 +1,17 @@
+{
+  "packageId": "Microsoft.PowerToys",
+  "publisher": "Microsoft Corporation",
+  "packageName": "PowerToys (Preview)",
+  "license": "MIT",
+  "shortDescription": "Microsoft PowerToys is a set of utilities for power users to tune and streamline their Windows experience.",
+  "packageVersionParts": 4,
+  "installer": {
+    "architecture": "x64",
+    "scope": "user",
+    "type": "burn",
+    "silent": "/quiet /norestart",
+    "silentWithProgress": "/quiet /norestart",
+    "releaseRepo": "microsoft/PowerToys",
+    "assetNameTemplate": "PowerToysUserSetup-{version}-x64.exe"
+  }
+}
