@@ -1,0 +1,14 @@
+{
+  "packageId": "Notepad++.Notepad++",
+  "publisher": "Notepad++ Team",
+  "packageName": "Notepad++",
+  "license": "GPL-3.0-or-later",
+  "shortDescription": "Text and source code editor.",
+  "installer": {
+    "architecture": "x64",
+    "scope": "machine",
+    "type": "nullsoft",
+    "releaseRepo": "notepad-plus-plus/notepad-plus-plus",
+    "assetNameTemplate": "npp.{version}.Installer.x64.exe"
+  }
+}

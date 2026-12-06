@@ -10,6 +10,13 @@
     <download />
   </work>
   <version>
+    <Sources>
+      <Source type="github">
+        <owner>ip7z</owner>
+        <repository>7zip</repository>
+        <filter>^7z[0-9]+-x64\.msi$</filter>
+      </Source>
+    </Sources>
     <!--
             If the version needs to be formatted before its compared we use the format-tag. If we dont need to do that we need to remove it
             string with placeholders per group found by pattern

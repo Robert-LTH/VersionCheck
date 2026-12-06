@@ -1,0 +1,15 @@
+{
+  "packageId": "Audacity.Audacity",
+  "publisher": "Audacity",
+  "packageName": "Audacity",
+  "license": "GPL-3.0-or-later",
+  "shortDescription": "Audio recording and editing.",
+  "installer": {
+    "architecture": "x64",
+    "scope": "machine",
+    "type": "wix",
+    "releaseRepo": "audacity/audacity",
+    "releaseTagTemplate": "Audacity-{tagVersion}",
+    "assetNameTemplate": "audacity-win-{version}-x86_64.msi"
+  }
+}

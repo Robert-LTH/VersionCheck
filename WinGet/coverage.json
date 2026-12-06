@@ -1,0 +1,387 @@
+[
+  {
+    "app": "Applications/7-Zip/AppInfo.xml",
+    "status": "mapped",
+    "packageId": "7zip.7zip",
+    "reference": "https://github.com/microsoft/winget-pkgs/tree/master/manifests/7/7zip/7zip/26.06"
+  },
+  {
+    "app": "Applications/ABB Robotstudio/AppInfo.xml",
+    "status": "not-enabled",
+    "reason": "unverified-installer-digest"
+  },
+  {
+    "app": "Applications/ALOHA/AppInfo.xml",
+    "status": "not-enabled",
+    "reason": "unverified-installer-digest"
+  },
+  {
+    "app": "Applications/ATSAS/AppInfo.xml",
+    "status": "not-enabled",
+    "reason": "unverified-installer-digest"
+  },
+  {
+    "app": "Applications/Adobe Acrobat Pro DC AutoUpdate/AppInfo.xml",
+    "status": "not-enabled",
+    "reason": "legacy-ftp"
+  },
+  {
+    "app": "Applications/Adobe Acrobat Reader 2017 AutoUpdate/AppInfo.xml",
+    "status": "not-enabled",
+    "reason": "legacy-ftp"
+  },
+  {
+    "app": "Applications/Adobe Acrobat Reader 2017/AppInfo.xml",
+    "status": "not-enabled",
+    "reason": "legacy-ftp"
+  },
+  {
+    "app": "Applications/Anaconda3/AppInfo.xml",
+    "status": "not-enabled",
+    "reason": "unverified-installer-digest"
+  },
+  {
+    "app": "Applications/Android Studio/AppInfo.xml",
+    "status": "not-enabled",
+    "reason": "unverified-installer-digest"
+  },
+  {
+    "app": "Applications/Aperio ImageScope/AppInfo.xml",
+    "status": "not-enabled",
+    "reason": "unverified-installer-digest"
+  },
+  {
+    "app": "Applications/Arduino IDE/AppInfo.xml",
+    "status": "not-enabled",
+    "reason": "unverified-installer-digest"
+  },
+  {
+    "app": "Applications/Atlas.Ti/AppInfo.xml",
+    "status": "not-enabled",
+    "reason": "unverified-installer-digest"
+  },
+  {
+    "app": "Applications/Atmel Studio 7/AppInfo.xml",
+    "status": "not-enabled",
+    "reason": "unverified-installer-digest"
+  },
+  {
+    "app": "Applications/Atom/AppInfo.xml",
+    "status": "not-enabled",
+    "reason": "retired-upstream"
+  },
+  {
+    "app": "Applications/Audacity/AppInfo.xml",
+    "status": "mapped",
+    "packageId": "Audacity.Audacity",
+    "reference": "https://github.com/microsoft/winget-pkgs/tree/master/manifests/a/Audacity/Audacity/4.0.2"
+  },
+  {
+    "app": "Applications/AutoHotkey/AppInfo.xml",
+    "status": "not-enabled",
+    "reason": "legacy-version-track"
+  },
+  {
+    "app": "Applications/CMake/AppInfo.xml",
+    "status": "not-enabled",
+    "reason": "review-github-installer"
+  },
+  {
+    "app": "Applications/Citrix Receiver/AppInfo.xml",
+    "status": "not-enabled",
+    "reason": "unverified-installer-digest"
+  },
+  {
+    "app": "Applications/CodeBlocks/AppInfo.xml",
+    "status": "not-enabled",
+    "reason": "unverified-installer-digest"
+  },
+  {
+    "app": "Applications/Emacs/AppInfo.xml",
+    "status": "not-enabled",
+    "reason": "unverified-installer-digest"
+  },
+  {
+    "app": "Applications/EndNote X9/AppInfo.xml",
+    "status": "not-enabled",
+    "reason": "unverified-installer-digest"
+  },
+  {
+    "app": "Applications/Evernote/AppInfo.xml",
+    "status": "not-enabled",
+    "reason": "unverified-installer-digest"
+  },
+  {
+    "app": "Applications/Filezilla FTP Client/AppInfo.xml",
+    "status": "not-enabled",
+    "reason": "unverified-installer-digest"
+  },
+  {
+    "app": "Applications/GNU Gimp/AppInfo.xml",
+    "status": "not-enabled",
+    "reason": "unverified-installer-digest"
+  },
+  {
+    "app": "Applications/Git for windows/AppInfo.xml",
+    "status": "not-enabled",
+    "reason": "tag-and-package-revision-differ"
+  },
+  {
+    "app": "Applications/GitKraken/AppInfo.xml",
+    "status": "not-enabled",
+    "reason": "unverified-installer-digest"
+  },
+  {
+    "app": "Applications/ImageJ/AppInfo.xml",
+    "status": "not-enabled",
+    "reason": "unverified-installer-digest"
+  },
+  {
+    "app": "Applications/Inkscape/AppInfo.xml",
+    "status": "not-enabled",
+    "reason": "unverified-installer-digest"
+  },
+  {
+    "app": "Applications/IrfanView/AppInfo.xml",
+    "status": "not-enabled",
+    "reason": "unverified-installer-digest"
+  },
+  {
+    "app": "Applications/Java JRE 8 32-bit/AppInfo.xml",
+    "status": "not-enabled",
+    "reason": "unverified-installer-digest"
+  },
+  {
+    "app": "Applications/Kojo/AppInfo.xml",
+    "status": "not-enabled",
+    "reason": "unverified-installer-digest"
+  },
+  {
+    "app": "Applications/LibreOffice 6/AppInfo.xml",
+    "status": "not-enabled",
+    "reason": "unverified-installer-digest"
+  },
+  {
+    "app": "Applications/MODDE/AppInfo.xml",
+    "status": "not-enabled",
+    "reason": "unverified-installer-digest"
+  },
+  {
+    "app": "Applications/Mendeley Desktop/AppInfo.xml",
+    "status": "not-enabled",
+    "reason": "unverified-installer-digest"
+  },
+  {
+    "app": "Applications/Microsoft Visual Studio Code/AppInfo.xml",
+    "status": "not-enabled",
+    "reason": "unverified-installer-digest"
+  },
+  {
+    "app": "Applications/NPCap/AppInfo.xml",
+    "status": "not-enabled",
+    "reason": "unverified-installer-digest"
+  },
+  {
+    "app": "Applications/Notepad++ 32-bit/AppInfo.xml",
+    "status": "not-enabled",
+    "reason": "shared-package-needs-multiple-installers"
+  },
+  {
+    "app": "Applications/Notepad++/AppInfo.xml",
+    "status": "mapped",
+    "packageId": "Notepad++.Notepad++",
+    "reference": "https://github.com/microsoft/winget-pkgs/tree/master/manifests/n/Notepad++/Notepad++/8.9.9.1"
+  },
+  {
+    "app": "Applications/OBS Studio/AppInfo.xml",
+    "status": "mapped",
+    "packageId": "OBSProject.OBSStudio",
+    "reference": "https://github.com/microsoft/winget-pkgs/tree/master/manifests/o/OBSProject/OBSStudio/33.0.3"
+  },
+  {
+    "app": "Applications/Open Modelica/AppInfo.xml",
+    "status": "not-enabled",
+    "reason": "unverified-installer-digest"
+  },
+  {
+    "app": "Applications/OpenSCAD/AppInfo.xml",
+    "status": "not-enabled",
+    "reason": "unverified-installer-digest"
+  },
+  {
+    "app": "Applications/OpenSIM/AppInfo.xml",
+    "status": "not-enabled",
+    "reason": "unverified-installer-digest"
+  },
+  {
+    "app": "Applications/Oracle Virtualbox/AppInfo.xml",
+    "status": "not-enabled",
+    "reason": "unverified-installer-digest"
+  },
+  {
+    "app": "Applications/PDF-XChange/AppInfo.xml",
+    "status": "not-enabled",
+    "reason": "unverified-installer-digest"
+  },
+  {
+    "app": "Applications/Paint.NET/AppInfo.xml",
+    "status": "not-enabled",
+    "reason": "unverified-installer-digest"
+  },
+  {
+    "app": "Applications/Programmers Notepad/AppInfo.xml",
+    "status": "not-enabled",
+    "reason": "unverified-installer-digest"
+  },
+  {
+    "app": "Applications/PuTTY/AppInfo.xml",
+    "status": "not-enabled",
+    "reason": "unverified-installer-digest"
+  },
+  {
+    "app": "Applications/PyMol/AppInfo.xml",
+    "status": "not-enabled",
+    "reason": "unverified-installer-digest"
+  },
+  {
+    "app": "Applications/Pyrosim/AppInfo.xml",
+    "status": "not-enabled",
+    "reason": "unverified-installer-digest"
+  },
+  {
+    "app": "Applications/R/AppInfo.xml",
+    "status": "not-enabled",
+    "reason": "unverified-installer-digest"
+  },
+  {
+    "app": "Applications/RStudio/AppInfo.xml",
+    "status": "not-enabled",
+    "reason": "unverified-installer-digest"
+  },
+  {
+    "app": "Applications/SasView/AppInfo.xml",
+    "status": "not-enabled",
+    "reason": "review-github-installer"
+  },
+  {
+    "app": "Applications/SquirrelSQL/AppInfo.xml",
+    "status": "not-enabled",
+    "reason": "unverified-installer-digest"
+  },
+  {
+    "app": "Applications/StavaRex/AppInfo.xml",
+    "status": "not-enabled",
+    "reason": "unverified-installer-digest"
+  },
+  {
+    "app": "Applications/Steps/AppInfo.xml",
+    "status": "not-enabled",
+    "reason": "unverified-installer-digest"
+  },
+  {
+    "app": "Applications/TexStudio/AppInfo.xml",
+    "status": "mapped",
+    "packageId": "TeXstudio.TeXstudio",
+    "reference": "https://github.com/microsoft/winget-pkgs/tree/master/manifests/t/TeXstudio/TeXstudio/4.9.10"
+  },
+  {
+    "app": "Applications/TexnicCenter/AppInfo.xml",
+    "status": "not-enabled",
+    "reason": "unverified-installer-digest"
+  },
+  {
+    "app": "Applications/ThinLinc/AppInfo.xml",
+    "status": "not-enabled",
+    "reason": "unverified-installer-digest"
+  },
+  {
+    "app": "Applications/TightVNC Viewer/AppInfo.xml",
+    "status": "not-enabled",
+    "reason": "unverified-installer-digest"
+  },
+  {
+    "app": "Applications/TortoiseSVN/AppInfo.xml",
+    "status": "not-enabled",
+    "reason": "unverified-installer-digest"
+  },
+  {
+    "app": "Applications/UAM Corpustool/AppInfo.xml",
+    "status": "not-enabled",
+    "reason": "unverified-installer-digest"
+  },
+  {
+    "app": "Applications/USB Drive Letter Manager/AppInfo.xml",
+    "status": "not-enabled",
+    "reason": "unverified-installer-digest"
+  },
+  {
+    "app": "Applications/VLC Media Player/AppInfo.xml",
+    "status": "not-enabled",
+    "reason": "unverified-installer-digest"
+  },
+  {
+    "app": "Applications/VNC Viewer/AppInfo.xml",
+    "status": "not-enabled",
+    "reason": "unverified-installer-digest"
+  },
+  {
+    "app": "Applications/WinSCP/AppInfo.xml",
+    "status": "not-enabled",
+    "reason": "unverified-installer-digest"
+  },
+  {
+    "app": "Applications/Wireshark/AppInfo.xml",
+    "status": "not-enabled",
+    "reason": "unverified-installer-digest"
+  },
+  {
+    "app": "Applications/XnView/AppInfo.xml",
+    "status": "not-enabled",
+    "reason": "unverified-installer-digest"
+  },
+  {
+    "app": "Applications/Yet Another Terminal/AppInfo.xml",
+    "status": "not-enabled",
+    "reason": "unverified-installer-digest"
+  },
+  {
+    "app": "Applications/Zoom Client for Meetings/AppInfo.xml",
+    "status": "not-enabled",
+    "reason": "unverified-installer-digest"
+  },
+  {
+    "app": "Applications/Zoom Plugin for Microsoft Outlook/AppInfo.xml",
+    "status": "not-enabled",
+    "reason": "unverified-installer-digest"
+  },
+  {
+    "app": "Applications/Zotero/AppInfo.xml",
+    "status": "not-enabled",
+    "reason": "unverified-installer-digest"
+  },
+  {
+    "app": "Applications/luscus/AppInfo.xml",
+    "status": "not-enabled",
+    "reason": "unverified-installer-digest"
+  },
+  {
+    "app": "Applications/stellarium/AppInfo.xml",
+    "status": "mapped",
+    "packageId": "Stellarium.Stellarium",
+    "reference": "https://github.com/microsoft/winget-pkgs/tree/master/manifests/s/Stellarium/Stellarium/26.3"
+  },
+  {
+    "app": "Applications/stunnel/AppInfo.xml",
+    "status": "not-enabled",
+    "reason": "unverified-installer-digest"
+  },
+  {
+    "app": "WinGet/PowerToys/AppInfo.xml",
+    "status": "mapped",
+    "packageId": "Microsoft.PowerToys"
+  },
+  {
+    "app": "examples/curl/AppInfo.xml",
+    "status": "example-only"
+  }
+]

@@ -1,0 +1,15 @@
+{
+  "packageId": "OBSProject.OBSStudio",
+  "publisher": "OBS Project",
+  "packageName": "OBS Studio",
+  "license": "GPL-2.0",
+  "shortDescription": "Video recording and live streaming.",
+  "installer": {
+    "architecture": "x64",
+    "scope": "machine",
+    "type": "nullsoft",
+    "releaseRepo": "obsproject/obs-studio",
+    "releaseTagTemplate": "{tagVersion}",
+    "assetNameTemplate": "OBS-Studio-{version}-Windows-x64-Installer.exe"
+  }
+}

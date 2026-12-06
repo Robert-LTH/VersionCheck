@@ -1,0 +1,15 @@
+{
+  "packageId": "TeXstudio.TeXstudio",
+  "publisher": "Benito van der Zander",
+  "packageName": "TeXstudio",
+  "license": "GPL-3.0",
+  "shortDescription": "Editor for LaTeX documents.",
+  "installer": {
+    "architecture": "x64",
+    "scope": "machine",
+    "type": "nullsoft",
+    "releaseRepo": "texstudio-org/texstudio",
+    "releaseTagTemplate": "{tagVersion}",
+    "assetNameTemplate": "texstudio-{version}-win-qt6-signed.exe"
+  }
+}
