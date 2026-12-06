@@ -9,6 +9,13 @@
     <version />
   </work>
   <version>
+    <Sources>
+      <Source type="github">
+        <owner>Stellarium</owner>
+        <repository>stellarium</repository>
+        <filter>^stellarium-[0-9.]+-qt6-win64\.exe$</filter>
+      </Source>
+    </Sources>
     <!--
             If the version needs to be formatted before its compared we use the format-tag. If we dont need to do that we need to remove it
             string with placeholders per group found by pattern

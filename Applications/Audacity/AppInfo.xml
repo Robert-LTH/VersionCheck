@@ -5,6 +5,14 @@
 		<download />
 	</work>
 	<version>
+    <Sources>
+      <Source type="github">
+        <owner>audacity</owner>
+        <repository>audacity</repository>
+        <filter>^audacity-win-[0-9.]+-x86_64\.msi$</filter>
+        <tagPattern>^Audacity-([0-9.]+)$</tagPattern>
+      </Source>
+    </Sources>
                 <unknown>
                         <uri>https://www.audacityteam.org</uri>
                         <patterns>

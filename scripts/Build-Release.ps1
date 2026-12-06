@@ -27,6 +27,7 @@ Push-Location $root
 try {
     Invoke-Dotnet run --configuration Release --project tests/VersionCheck.Cli.Tests/VersionCheck.Cli.Tests.csproj
     Invoke-Dotnet run --configuration Release --project tests/VersionCheck.RemoteVersion.Tests/VersionCheck.RemoteVersion.Tests.csproj
+    & ./tests/AppDefinitions.Tests.ps1
     & ./tests/Compare-DotnetPilot.ps1 -CliDll 'src/VersionCheck.Cli/bin/Release/net10.0/VersionCheck.Cli.dll'
 
     $projects = @{

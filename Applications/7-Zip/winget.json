@@ -1,0 +1,15 @@
+{
+  "packageId": "7zip.7zip",
+  "publisher": "Igor Pavlov",
+  "packageName": "7-Zip",
+  "license": "LGPL-2.1",
+  "shortDescription": "Compressed archive manager.",
+  "installer": {
+    "architecture": "x64",
+    "scope": "machine",
+    "type": "wix",
+    "releaseRepo": "ip7z/7zip",
+    "releaseTagTemplate": "{tagVersion}",
+    "assetNameTemplate": "7z{compactVersion}-x64.msi"
+  }
+}

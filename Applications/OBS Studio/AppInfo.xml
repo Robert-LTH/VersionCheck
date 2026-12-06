@@ -4,6 +4,14 @@
 		<versioncheck />
 	</work>
 	<version>
+    <Sources>
+      <Source type="github">
+        <owner>obsproject</owner>
+        <repository>obs-studio</repository>
+        <filter>^OBS-Studio-[0-9.]+-Windows-x64-Installer\.exe$</filter>
+        <ignoreVersion>22.0.3</ignoreVersion>
+      </Source>
+    </Sources>
                 <unknown>
                         <uri>https://github.com/obsproject/obs-studio/releases/latest</uri>
                         <patterns>

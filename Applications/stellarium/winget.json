@@ -1,0 +1,14 @@
+{
+  "packageId": "Stellarium.Stellarium",
+  "publisher": "Stellarium team",
+  "packageName": "Stellarium",
+  "license": "GPL-2.0",
+  "shortDescription": "Desktop planetarium.",
+  "installer": {
+    "architecture": "x64",
+    "scope": "machine",
+    "type": "inno",
+    "releaseRepo": "Stellarium/stellarium",
+    "assetNameTemplate": "stellarium-{version}-qt6-win64.exe"
+  }
+}

@@ -329,9 +329,10 @@ That does not say 8.4.0 is free of other advisories.
 ## WinGet manifest inputs
 
 VersionCheck owns the application definitions. The definitions used for normal
-packaging live in `Applications/`. WinGet-only definitions and mappings live in
-`WinGet/<app>/AppInfo.xml` and `WinGet/<app>/winget.json`; they are not picked up
-by the normal packaging run. The catalog workflow checks out the same commit
+packaging live in `Applications/`. A reviewed WinGet mapping may sit beside an
+existing `AppInfo.xml`; WinGet-only definitions live under `WinGet/` and are
+not picked up by the normal packaging run. See [WinGet coverage](WinGet/README.md)
+for enabled apps and the migration inventory. The catalog workflow checks out the same commit
 as its compiled VersionCheck release and reads those inputs in place. Only
 validated manifest YAML is proposed to the separate catalog, never the input
 files or installer binaries.
