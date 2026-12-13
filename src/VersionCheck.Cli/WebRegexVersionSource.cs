@@ -41,13 +41,14 @@ internal sealed class WebRegexVersionSource(HttpClient http) : IVersionSource
             return new LookupResult(LookupStatus.InvalidConfiguration, Diagnostic: "invalid-version-pattern");
         }
 
-        using var request = new HttpRequestMessage(HttpMethod.Get, uri);
-        request.Headers.UserAgent.ParseAdd("VersionCheck/1.0");
-        using var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct);
+        var page = await GetPageAsync(uri, ct);
+        if (page.Response is null)
+            return new LookupResult(LookupStatus.TemporaryFailure, Diagnostic: page.Diagnostic);
+        using var response = page.Response;
         if (response.StatusCode == HttpStatusCode.NotFound)
             return new LookupResult(LookupStatus.NotFound, Diagnostic: "version-page-not-found");
         if (!response.IsSuccessStatusCode)
-            return new LookupResult(LookupStatus.TemporaryFailure, Diagnostic: "version-page-unavailable");
+            return new LookupResult(LookupStatus.TemporaryFailure, Diagnostic: $"version-page-http-{(int)response.StatusCode}");
         if (response.Content.Headers.ContentLength > BodyLimit)
             return new LookupResult(LookupStatus.Unsupported, Diagnostic: "version-page-too-large");
 
@@ -98,7 +99,40 @@ internal sealed class WebRegexVersionSource(HttpClient http) : IVersionSource
         var numeric = raw.Contains('.') ? raw : $"{raw}.0";
         if (!Version.TryParse(numeric, out var version))
             return new LookupResult(LookupStatus.Unsupported, Diagnostic: "version-not-comparable");
-        var link = new UriBuilder(uri) { Query = "", Fragment = "" }.Uri.AbsoluteUri;
+        var link = new UriBuilder(page.Uri) { Query = "", Fragment = "" }.Uri.AbsoluteUri;
         return new LookupResult(LookupStatus.Found, new ReleaseCandidate(raw, version, null, link));
+    }
+
+    private async Task<(HttpResponseMessage? Response, Uri Uri, string? Diagnostic)> GetPageAsync(
+        Uri uri, CancellationToken ct)
+    {
+        const int maxRedirects = 4;
+        var current = uri;
+        for (var hop = 0; ; hop++)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, current);
+            request.Headers.UserAgent.ParseAdd("VersionCheck/1.0");
+            var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct);
+            if ((int)response.StatusCode is not (301 or 302 or 303 or 307 or 308))
+                return (response, current, null);
+
+            using (response)
+            {
+                if (hop == maxRedirects) return (null, current, "version-page-redirect-limit");
+                if (response.Headers.Location is not Uri location ||
+                    !Uri.TryCreate(current, location, out var next))
+                    return (null, current, "version-page-invalid-redirect");
+                // Do not hand a configured lookup to an unrelated server or downgrade TLS.
+                var sameOrigin = next.Scheme == current.Scheme && next.Port == current.Port &&
+                                 next.Scheme is "http" or "https";
+                var httpsUpgrade = current.Scheme == "http" && current.IsDefaultPort &&
+                                   next.Scheme == "https" && next.IsDefaultPort;
+                if ((!sameOrigin && !httpsUpgrade) ||
+                    !string.Equals(next.IdnHost, uri.IdnHost, StringComparison.OrdinalIgnoreCase) ||
+                    !string.IsNullOrEmpty(next.UserInfo))
+                    return (null, current, "version-page-redirect-not-allowed");
+                current = next;
+            }
+        }
     }
 }

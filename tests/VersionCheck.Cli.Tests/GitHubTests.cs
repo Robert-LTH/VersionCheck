@@ -26,6 +26,30 @@ internal static class GitHubTests
         Check(result.Candidate?.Installer == new InstallerCandidate("app-x64.msi", assetUrl, sha256), "Extract URL and SHA-256 from the same asset.");
         Check(result.Candidate?.SourceUrl == "https://github.com/acme/app/releases/tag/v02.3.4", "Provenance should point to the selected release.");
         Check(handler.Count == 1, "Resolve all metadata in one request.");
+        using var movedHandler = new GitHubFixtureHandler(request =>
+        {
+            if (request.RequestUri!.AbsolutePath == "/repositories/385065/releases/latest")
+                return MakeResponse(HttpStatusCode.OK, fixture);
+            var moved = new HttpResponseMessage(HttpStatusCode.MovedPermanently);
+            moved.Headers.Location = new Uri("https://api.github.com/repositories/385065/releases/latest");
+            return moved;
+        });
+        using var movedHttp = new HttpClient(movedHandler, disposeHandler: false);
+        var movedResult = await new GitHubVersionSource(movedHttp).ResolveAsync(Spec(), default);
+        Check(movedResult.Candidate?.Installer?.Sha256 == sha256 && movedHandler.Count == 2,
+            "A moved repository must resolve through its numeric GitHub ID.");
+
+        using var externalHandler = new GitHubFixtureHandler(_ =>
+        {
+            var moved = new HttpResponseMessage(HttpStatusCode.MovedPermanently);
+            moved.Headers.Location = new Uri("https://example.test/repositories/385065/releases/latest");
+            return moved;
+        });
+        using var externalHttp = new HttpClient(externalHandler, disposeHandler: false);
+        var external = await new GitHubVersionSource(externalHttp).ResolveAsync(Spec(), default);
+        Check(external.Diagnostic == "github.invalid_release_redirect" && externalHandler.Count == 1,
+            "Do not follow a GitHub API redirect to another host.");
+
         var missingHash = await source.ResolveAsync(Spec("x86\\.msi$"), CancellationToken.None);
         Check(missingHash.Status == LookupStatus.Found && missingHash.Candidate?.Installer?.Sha256 is null, "Missing digest remains optional.");
         Check((await source.ResolveAsync(Spec("\\.msi$"), CancellationToken.None)).Status == LookupStatus.Ambiguous, "Never pick an ambiguous asset.");

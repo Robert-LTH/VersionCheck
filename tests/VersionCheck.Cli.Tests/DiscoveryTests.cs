@@ -11,6 +11,7 @@ internal static class DiscoveryTests
         await OrdersSourcesAndPreservesFailure();
         await RealWebSourceWorksAsFallback();
         await LegacyWebSourceFormatsVersion();
+        await WebRedirectsStayOnConfiguredHost();
         await DoesNotTryFallbackForIgnoredVersions();
         await TimesOutAndTriesNextSource();
         Console.WriteLine("Version source orchestration tests passed.");
@@ -75,6 +76,32 @@ internal static class DiscoveryTests
         Check(result.Status == LookupStatus.InvalidConfiguration, "Invalid format was not reported.");
     }
 
+    private static async Task WebRedirectsStayOnConfiguredHost()
+    {
+        var settings = new Dictionary<string, string>
+        {
+            ["uri"] = "https://example.test/latest", ["pattern"] = "Version: ([0-9.]+)"
+        };
+        var spec = new VersionSourceSpec("web-regex", settings);
+        using var allowed = new RedirectPageHandler(new Uri("/release?ticket=redact", UriKind.Relative));
+        using var allowedHttp = new HttpClient(allowed);
+        var released = await new WebRegexVersionSource(allowedHttp).ResolveAsync(spec, default);
+        Check(released.Candidate?.SourceUrl == "https://example.test/release" && allowed.Calls == 2,
+            "Same-host redirect failed or leaked the query into provenance.");
+
+        using var blocked = new RedirectPageHandler(new Uri("https://elsewhere.test/release"));
+        using var blockedHttp = new HttpClient(blocked);
+        var rejected = await new WebRegexVersionSource(blockedHttp).ResolveAsync(spec, default);
+        Check(rejected.Diagnostic == "version-page-redirect-not-allowed" && blocked.Calls == 1,
+            "Unexpected cross-host redirect was followed.");
+
+        using var insecure = new RedirectPageHandler(new Uri("http://example.test/release"));
+        using var insecureHttp = new HttpClient(insecure);
+        var downgrade = await new WebRegexVersionSource(insecureHttp).ResolveAsync(spec, default);
+        Check(downgrade.Diagnostic == "version-page-redirect-not-allowed" && insecure.Calls == 1,
+            "HTTPS downgrade was followed.");
+    }
+
     private static async Task DoesNotTryFallbackForIgnoredVersions()
     {
         var later = new Dummy("later", LookupStatus.TemporaryFailure);
@@ -124,6 +151,26 @@ internal static class DiscoveryTests
         public string Kind => "returning";
         public Task<LookupResult> ResolveAsync(VersionSourceSpec spec, CancellationToken ct) =>
             Task.FromResult(Found("1.2.3"));
+    }
+
+    private sealed class RedirectPageHandler(Uri location) : HttpMessageHandler
+    {
+        public int Calls { get; private set; }
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+        {
+            Calls++;
+            if (Calls == 1)
+            {
+                var response = new HttpResponseMessage(HttpStatusCode.Redirect);
+                response.Headers.Location = location;
+                return Task.FromResult(response);
+            }
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent("Version: 1.2.3", Encoding.UTF8, "text/plain")
+            });
+        }
     }
 
     private sealed class PageHandler(string content = "Version: 01.2.3 available") : HttpMessageHandler
