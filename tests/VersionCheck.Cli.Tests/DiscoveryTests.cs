@@ -10,6 +10,7 @@ internal static class DiscoveryTests
     {
         await OrdersSourcesAndPreservesFailure();
         await RealWebSourceWorksAsFallback();
+        await LegacyWebSourceFormatsVersion();
         await DoesNotTryFallbackForIgnoredVersions();
         await TimesOutAndTriesNextSource();
         Console.WriteLine("Version source orchestration tests passed.");
@@ -49,6 +50,29 @@ internal static class DiscoveryTests
             report.Candidate?.SourceUrl == "https://example.test/versions", "Fallback version or provenance incorrect.");
         Check(report.Attempts.Select(x => x.Status).SequenceEqual([LookupStatus.NotFound, LookupStatus.Found]),
             "Fallback attempts not included.");
+    }
+
+    private static async Task LegacyWebSourceFormatsVersion()
+    {
+        using var http = new HttpClient(new PageHandler("Build: version-23_4_012"));
+        var settings = new Dictionary<string, string>
+        {
+            ["uri"] = "https://example.test/versions",
+            ["patternCount"] = "1",
+            ["pattern"] = @"VERSION-([0-9_]+)",
+            ["formatPattern"] = @"(\d+)_(\d+)_(\d+)",
+            ["formatString"] = "{0}.{1}.{2}"
+        };
+        var web = new WebRegexVersionSource(http);
+        var result = await web.ResolveAsync(new VersionSourceSpec(web.Kind, settings), default);
+        Check(result.Status == LookupStatus.Found && result.Candidate?.DisplayVersion == "23.4.012" &&
+            result.Candidate.ComparableVersion == new Version(23, 4, 12), "Legacy formatting did not match PowerShell.");
+        settings["ignoreVersion"] = "23.4.012";
+        result = await web.ResolveAsync(new VersionSourceSpec(web.Kind, settings), default);
+        Check(result.Status == LookupStatus.Ignored, "Legacy ignore must run after formatting.");
+        settings["formatString"] = "{4}";
+        result = await web.ResolveAsync(new VersionSourceSpec(web.Kind, settings), default);
+        Check(result.Status == LookupStatus.InvalidConfiguration, "Invalid format was not reported.");
     }
 
     private static async Task DoesNotTryFallbackForIgnoredVersions()
@@ -102,12 +126,12 @@ internal static class DiscoveryTests
             Task.FromResult(Found("1.2.3"));
     }
 
-    private sealed class PageHandler : HttpMessageHandler
+    private sealed class PageHandler(string content = "Version: 01.2.3 available") : HttpMessageHandler
     {
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct) =>
             Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
             {
-                Content = new StringContent("Version: 01.2.3 available", Encoding.UTF8, "text/plain")
+                Content = new StringContent(content, Encoding.UTF8, "text/plain")
             });
     }
 }

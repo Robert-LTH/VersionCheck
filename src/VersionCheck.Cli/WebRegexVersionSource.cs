@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -13,9 +14,12 @@ internal sealed class WebRegexVersionSource(HttpClient http) : IVersionSource
     {
         if (spec.Settings.TryGetValue("patternCount", out var count) && count != "1")
             return new LookupResult(LookupStatus.Unsupported, Diagnostic: "multi-step-web-lookup-not-in-pilot");
-        if ((spec.Settings.TryGetValue("formatPattern", out var formatPattern) && !string.IsNullOrWhiteSpace(formatPattern)) ||
-            (spec.Settings.TryGetValue("formatString", out var formatString) && !string.IsNullOrWhiteSpace(formatString)))
-            return new LookupResult(LookupStatus.Unsupported, Diagnostic: "legacy-web-version-format-not-in-pilot");
+        spec.Settings.TryGetValue("formatPattern", out var formatPattern);
+        spec.Settings.TryGetValue("formatString", out var formatString);
+        var hasFormat = !string.IsNullOrWhiteSpace(formatPattern) || !string.IsNullOrWhiteSpace(formatString);
+        if (hasFormat && (string.IsNullOrWhiteSpace(formatPattern) || string.IsNullOrWhiteSpace(formatString) ||
+                          formatPattern.Length > 4096 || formatString.Length > 512))
+            return new LookupResult(LookupStatus.InvalidConfiguration, Diagnostic: "invalid-web-version-format");
         if (!spec.Settings.TryGetValue("uri", out var input) ||
             !Uri.TryCreate(input, UriKind.Absolute, out var uri) || uri.Scheme is not ("http" or "https") ||
             !string.IsNullOrEmpty(uri.UserInfo) || !spec.Settings.TryGetValue("pattern", out var pattern) ||
@@ -23,8 +27,19 @@ internal sealed class WebRegexVersionSource(HttpClient http) : IVersionSource
             return new LookupResult(LookupStatus.InvalidConfiguration, Diagnostic: "invalid-web-source-settings");
 
         Regex regex;
-        try { regex = new Regex(pattern, RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(500)); }
-        catch (ArgumentException) { return new LookupResult(LookupStatus.InvalidConfiguration, Diagnostic: "invalid-version-pattern"); }
+        Regex? formatter;
+        try
+        {
+            var options = RegexOptions.CultureInvariant;
+            if (spec.Settings.ContainsKey("patternCount")) options |= RegexOptions.IgnoreCase;
+            var timeout = TimeSpan.FromMilliseconds(500);
+            regex = new Regex(pattern, options, timeout);
+            formatter = hasFormat ? new Regex(formatPattern!, options | RegexOptions.IgnoreCase, timeout) : null;
+        }
+        catch (ArgumentException)
+        {
+            return new LookupResult(LookupStatus.InvalidConfiguration, Diagnostic: "invalid-version-pattern");
+        }
 
         using var request = new HttpRequestMessage(HttpMethod.Get, uri);
         request.Headers.UserAgent.ParseAdd("VersionCheck/1.0");
@@ -54,6 +69,26 @@ internal sealed class WebRegexVersionSource(HttpClient http) : IVersionSource
         if (!match.Success)
             return new LookupResult(LookupStatus.NotFound, Diagnostic: "version-pattern-did-not-match");
         var raw = match.Groups[^1].Value.Trim();
+        if (formatter is not null)
+        {
+            try
+            {
+                var parts = formatter.Match(raw);
+                if (parts.Success && parts.Groups.Count > 1)
+                    raw = string.Format(CultureInfo.InvariantCulture, formatString!,
+                        parts.Groups.Cast<Group>().Skip(1).Select(part => (object)part.Value).ToArray());
+                else if (!Version.TryParse(raw, out _))
+                    return new LookupResult(LookupStatus.NotFound, Diagnostic: "version-format-did-not-match");
+            }
+            catch (FormatException)
+            {
+                return new LookupResult(LookupStatus.InvalidConfiguration, Diagnostic: "invalid-web-version-format");
+            }
+            catch (RegexMatchTimeoutException)
+            {
+                return new LookupResult(LookupStatus.TemporaryFailure, Diagnostic: "version-format-timeout");
+            }
+        }
         if (spec.Settings.TryGetValue("ignoreVersion", out var ignored) &&
             ignored.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
                 .Contains(raw, StringComparer.OrdinalIgnoreCase))
