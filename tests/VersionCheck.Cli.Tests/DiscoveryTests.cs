@@ -11,6 +11,7 @@ internal static class DiscoveryTests
         await OrdersSourcesAndPreservesFailure();
         await RealWebSourceWorksAsFallback();
         await LegacyWebSourceFormatsVersion();
+        await AdobeProfilesKeepReleaseTracksSeparate();
         await WebRedirectsStayOnConfiguredHost();
         await DoesNotTryFallbackForIgnoredVersions();
         await TimesOutAndTriesNextSource();
@@ -100,6 +101,37 @@ internal static class DiscoveryTests
         var downgrade = await new WebRegexVersionSource(insecureHttp).ResolveAsync(spec, default);
         Check(downgrade.Diagnostic == "version-page-redirect-not-allowed" && insecure.Calls == 1,
             "HTTPS downgrade was followed.");
+    }
+
+    private static async Task AdobeProfilesKeepReleaseTracksSeparate()
+    {
+        DirectoryInfo? root = new(AppContext.BaseDirectory);
+        while (root is not null && !Directory.Exists(Path.Combine(root.FullName, "Applications")))
+            root = root.Parent;
+        if (root is null) throw new InvalidOperationException("Could not locate application fixtures.");
+
+        var continuous = AppDefinitionReader.Read(Path.Combine(root.FullName, "Applications",
+            "Adobe Acrobat Pro DC AutoUpdate", "AppInfo.xml"));
+        using var continuousHttp = new HttpClient(new PageHandler("""
+            <a href="continuous/mac.html"><span class="std std-ref">26.999.99999 Optional update (macOS-only)</span></a>
+            <a href="continuous/next.html"><span class="std std-ref">26.003.22210 Planned update</span></a>
+            <a href="classic/older.html"><span class="std std-ref">17.012.30262 Planned update</span></a>
+            """));
+        var latest = await new WebRegexVersionSource(continuousHttp).ResolveAsync(continuous.Sources.Single(), default);
+        Check(latest.Candidate?.DisplayVersion == "26.003.22210", "Continuous must skip Mac-only entries.");
+
+        foreach (var name in new[] { "Adobe Acrobat Reader 2017", "Adobe Acrobat Reader 2017 AutoUpdate" })
+        {
+            var classic = AppDefinitionReader.Read(Path.Combine(root.FullName, "Applications", name, "AppInfo.xml"));
+            using var classicHttp = new HttpClient(new PageHandler("""
+                Acrobat2017Upd1701230263.msp
+                AcroRdr2017Upd1701230262_MUI.dmg
+                AcroRdr2017Upd1701230262_MUI.msp
+                """));
+            var archived = await new WebRegexVersionSource(classicHttp).ResolveAsync(classic.Sources.Single(), default);
+            Check(archived.Candidate?.DisplayVersion == "17.012.30262",
+                "Classic 2017 must select the Windows Reader patch, not Acrobat or the Mac package.");
+        }
     }
 
     private static async Task DoesNotTryFallbackForIgnoredVersions()
