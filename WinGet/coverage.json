@@ -172,6 +172,11 @@
     "reason": "unverified-installer-digest"
   },
   {
+    "app": "Applications/Microsoft Edit/AppInfo.xml",
+    "status": "not-enabled",
+    "reason": "version-discovery-only"
+  },
+  {
     "app": "Applications/Microsoft Visual Studio Code/AppInfo.xml",
     "status": "not-enabled",
     "reason": "unverified-installer-digest"
