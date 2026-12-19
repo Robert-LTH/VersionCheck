@@ -336,3 +336,27 @@ for enabled apps and the migration inventory. The catalog workflow checks out th
 as its compiled VersionCheck release and reads those inputs in place. Only
 validated manifest YAML is proposed to the separate catalog, never the input
 files or installer binaries.
+
+## Discover a catalog with the .NET CLI
+
+Run the compiled `VersionCheck.Cli` executable (with `.exe` on Windows), for example:
+
+    VersionCheck.Cli discover --apps Applications
+    VersionCheck.Cli discover --apps Applications --format jsonl
+
+The CLI scans for `AppInfo.xml` recursively and writes one result per definition.
+The default text format shows the relative path, version (if found), status,
+and each attempted source with its diagnostic. JSON Lines includes the full
+versioned discovery report and the relative definition path. A failed
+definition does not stop the rest of the catalog; exit codes are 0 when all
+results are found or ignored, 1 for other lookup failures, 2 for invalid
+configuration or an empty catalog, and 130 for cancellation. The existing
+`discover --app <AppInfo.xml>` JSON output is unchanged.
+
+This is a discovery-only step toward retiring the PowerShell implementation.
+The current .NET sources are GitHub Releases and web regex. Sources that are
+not registered are reported as unsupported, not treated as successful checks.
+Before retiring PowerShell, compare all active discovery source types and
+verify the complete download, verification, scanning and packaging flows in
+.NET. The offline release test currently compares the AutoHotkey fixture
+against PowerShell for version and installer metadata, including in batch mode.

@@ -6,14 +6,14 @@ using Microsoft.Extensions.Logging;
 
 namespace VersionCheck.Cli;
 
-public static class Program
+public static partial class Program
 {
     private static readonly JsonSerializerOptions ReportJson = new(JsonSerializerDefaults.Web)
     {
         Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase) }
     };
 
-    private const string Usage = "Usage: VersionCheck.Cli discover --app <AppInfo.xml> [--github-fixture <release.json>]";
+    private const string Usage = "Usage: VersionCheck.Cli discover --app <AppInfo.xml> [--github-fixture <release.json>]\n       VersionCheck.Cli discover --apps <directory> [--format text|jsonl] [--github-fixture <release.json>]";
 
     public static async Task<int> Main(string[] args)
     {
@@ -22,6 +22,10 @@ public static class Program
             Console.WriteLine(Usage);
             return 0;
         }
+
+        if (args.Length > 0 && args[0] == "discover" &&
+            args.Skip(1).Where((_, index) => index % 2 == 0).Contains("--apps"))
+            return await DiscoverCatalogAsync(args);
 
         // Standard JSON logging on stderr. stdout is a single versioned report.
         using var loggerFactory = LoggerFactory.Create(builder => builder
@@ -50,22 +54,9 @@ public static class Program
         try
         {
             var definition = AppDefinitionReader.Read(appPath!);
-            using var http = new HttpClient(githubFixture is null
-                ? new SocketsHttpHandler
-                {
-                    AutomaticDecompression = DecompressionMethods.None,
-                    AllowAutoRedirect = false,
-                    MaxResponseDrainSize = 0,
-                    MaxResponseHeadersLength = 16,
-                    UseCookies = false
-                }
-                : new GitHubFixtureHandler(githubFixture))
-            {
-                Timeout = Timeout.InfiniteTimeSpan
-            };
+            using var http = CreateHttpClient(githubFixture);
 
-            var discovery = new VersionDiscovery([new GitHubVersionSource(http), new WebRegexVersionSource(http)],
-                loggerFactory.CreateLogger<VersionDiscovery>());
+            var discovery = VersionDiscoveryFor(http, loggerFactory.CreateLogger<VersionDiscovery>());
             log.LogInformation(new EventId(1002, "DiscoveryStarted"),
                 "Starting version discovery with {SourceCount} source(s); fixture mode {FixtureMode}",
                 definition.Sources.Count, githubFixture is not null);
@@ -102,6 +93,23 @@ public static class Program
             Console.CancelKeyPress -= handler;
         }
     }
+
+    private static VersionDiscovery VersionDiscoveryFor(HttpClient http, ILogger<VersionDiscovery> logger) =>
+        new([new GitHubVersionSource(http), new WebRegexVersionSource(http)], logger);
+
+    private static HttpClient CreateHttpClient(string? githubFixture) => new(githubFixture is null
+        ? new SocketsHttpHandler
+        {
+            AutomaticDecompression = DecompressionMethods.None,
+            AllowAutoRedirect = false,
+            MaxResponseDrainSize = 0,
+            MaxResponseHeadersLength = 16,
+            UseCookies = false
+        }
+        : new GitHubFixtureHandler(githubFixture))
+    {
+        Timeout = Timeout.InfiniteTimeSpan
+    };
 
     private static void Write(DiscoveryReport report) =>
         Console.WriteLine(JsonSerializer.Serialize(report, ReportJson));

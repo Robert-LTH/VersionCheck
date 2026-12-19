@@ -113,13 +113,13 @@ function Assert-StructuredCliLogs {
 }
 
 function Invoke-PilotCli {
-    param([string]$SavedResponse)
+    param([string]$SavedResponse, [string[]]$DiscoveryArgs = @('discover', '--app', $AppPath))
     $Info = [Diagnostics.ProcessStartInfo]::new()
     $Info.FileName = $DotnetPath
     $Info.UseShellExecute = $false
     $Info.RedirectStandardOutput = $true
     $Info.RedirectStandardError = $true
-    foreach ($Argument in @($CliDll, 'discover', '--app', $AppPath, '--github-fixture', $SavedResponse)) {
+    foreach ($Argument in @($CliDll) + $DiscoveryArgs + @('--github-fixture', $SavedResponse)) {
         $Info.ArgumentList.Add($Argument)
     }
     # The fixture path should require no HTTP. A closed local proxy also makes
@@ -185,6 +185,50 @@ if ($Cli.ExitCode -ne 0) { throw "Offline C# discovery exited $($Cli.ExitCode). 
 $Result = Read-SingleCliReport -Stdout $Cli.Stdout
 Assert-StructuredCliLogs -Stderr $Cli.Stderr -ExpectedStatus 'Found'
 Assert-PilotParity -Expected $Expected -Actual $Result
+
+# Run the real directory entry point with the same fixture as PowerShell.
+# An invalid first definition must not stop two valid definitions later in the scan.
+$Catalog = Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString())
+try {
+    foreach ($Folder in @('00-bad', 'AutoHotkey', 'Nested/AutoHotkey')) {
+        $null = New-Item -ItemType Directory -Path (Join-Path $Catalog $Folder) -Force
+    }
+    Set-Content -LiteralPath (Join-Path $Catalog '00-bad/AppInfo.xml') -Value '<broken>'
+    foreach ($Folder in @('AutoHotkey', 'Nested/AutoHotkey')) {
+        Copy-Item -LiteralPath $AppPath -Destination (Join-Path $Catalog "$Folder/AppInfo.xml")
+    }
+
+    $Batch = Invoke-PilotCli -SavedResponse $FixturePath -DiscoveryArgs @('discover', '--apps', $Catalog, '--format', 'jsonl')
+    Assert-Same 'batch exit for invalid definition' $Batch.ExitCode 2
+    Assert-Same 'batch stderr' $Batch.Stderr ''
+    $Records = @(($Batch.Stdout -split '\r?\n') | Where-Object { $_ } | ForEach-Object { Read-SingleCliReport $_ })
+    Assert-Same 'batch JSON Lines count' $Records.Count 3
+    Assert-Same 'invalid definition identifier' $Records[0].definition '00-bad/AppInfo.xml'
+    Assert-Same 'invalid definition status' $Records[0].status 'invalidConfiguration'
+    Assert-Same 'invalid definition diagnostic' $Records[0].attempts[0].diagnostic 'invalid-app-definition'
+    Assert-Same 'valid definition path' $Records[1].definition 'AutoHotkey/AppInfo.xml'
+    Assert-Same 'nested definition path' $Records[2].definition 'Nested/AutoHotkey/AppInfo.xml'
+    Assert-PilotParity -Expected $Expected -Actual $Records[1]
+    Assert-PilotParity -Expected $Expected -Actual $Records[2]
+
+    $Text = Invoke-PilotCli -SavedResponse $FixturePath -DiscoveryArgs @('discover', '--apps', $Catalog)
+    Assert-Same 'text batch exit for invalid definition' $Text.ExitCode 2
+    $Lines = @(($Text.Stdout -split '\r?\n') | Where-Object { $_ })
+    Assert-Same 'text line count' $Lines.Count 3
+    if ($Lines[0] -notlike '*invalid-app-definition*' -or
+        $Lines[1] -cne 'AutoHotkey/AppInfo.xml: 1.1.37.02 | Found | github=Found') {
+        throw 'Expected an actionable single line per application.'
+    }
+
+    Remove-Item -LiteralPath (Join-Path $Catalog '00-bad/AppInfo.xml')
+    $Good = Invoke-PilotCli -SavedResponse $FixturePath -DiscoveryArgs @('discover', '--apps', $Catalog)
+    Assert-Same 'successful batch exit code' $Good.ExitCode 0
+    $Empty = Invoke-PilotCli -SavedResponse $FixturePath -DiscoveryArgs @('discover', '--apps', (Join-Path $Catalog '00-bad'))
+    Assert-Same 'empty catalog exit code' $Empty.ExitCode 2
+    Assert-Same 'empty catalog stdout' $Empty.Stdout ''
+} finally {
+    Remove-Item -LiteralPath $Catalog -Recurse -Force -ErrorAction SilentlyContinue
+}
 
 # This is a deliberately different result, not a second expected baseline.
 # Verify the assertion rejects an otherwise well-formed regression.

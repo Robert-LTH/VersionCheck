@@ -19,7 +19,7 @@
         </format>
         -->
     <unknown>
-      <uri>https://nmap.org/npcap/</uri>
+      <uri>https://npcap.com/</uri>
       <patterns>
         <!-- All patterns should return a url which we can use for subsequent requests, the last pattern should return the version -->
         <pattern>Npcap+(%5B0-9%5C.%5D%2B)+installer</pattern>

@@ -20,7 +20,7 @@
         </format>
         -->
     <unknown>
-      <uri>http://www.texniccenter.org/download/</uri>
+      <uri>https://www.texniccenter.org/download</uri>
       <patterns>
         <!-- All patterns should return a url which we can use for subsequent requests, the last pattern should return the version -->
         <pattern>TeXnicCenter+(%5B0-9%5C.%5D%2B)+Stable</pattern>

@@ -38,23 +38,24 @@ public sealed class GitHubVersionSource(HttpClient http) : IVersionSource
             return new(LookupStatus.InvalidConfiguration, Diagnostic: "github.invalid_regex");
         }
 
-        using var request = new HttpRequestMessage(HttpMethod.Get,
-            $"https://api.github.com/repos/{owner}/{repository}/releases/latest");
-        request.Headers.UserAgent.ParseAdd("VersionCheck/1.0");
-        request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/vnd.github+json"));
-
+        var endpoint = new Uri($"https://api.github.com/repos/{owner}/{repository}/releases/latest");
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
         timeout.CancelAfter(TimeSpan.FromSeconds(30));
         try
         {
-            using var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, timeout.Token);
-            if (!response.IsSuccessStatusCode)
-                return ClassifyHttpFailure(response);
+            using var first = await FetchLatestAsync(endpoint, timeout.Token);
+            if ((int)first.StatusCode is 301 or 302 or 307 or 308)
+            {
+                if (!TryResolveRepositoryRedirect(endpoint, first.Headers.Location, out var redirected))
+                    return new(LookupStatus.TemporaryFailure, Diagnostic: "github.invalid_release_redirect");
 
-            await response.Content.LoadIntoBufferAsync(MaxResponseBytes, timeout.Token);
-            await using var body = await response.Content.ReadAsStreamAsync(timeout.Token);
-            using var json = await JsonDocument.ParseAsync(body, cancellationToken: timeout.Token);
-            return ReadRelease(json.RootElement, owner, repository, assetRegex, tagRegex, GetSetting(spec, "ignoreVersion"));
+                using var second = await FetchLatestAsync(redirected!, timeout.Token);
+                return await ReadResponseAsync(second, owner, repository, assetRegex, tagRegex,
+                    GetSetting(spec, "ignoreVersion"), timeout.Token);
+            }
+            return await ReadResponseAsync(first, owner, repository, assetRegex, tagRegex,
+                GetSetting(spec, "ignoreVersion"), timeout.Token);
+
         }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)
         {
@@ -76,6 +77,40 @@ public sealed class GitHubVersionSource(HttpClient http) : IVersionSource
         {
             return new(LookupStatus.InvalidConfiguration, Diagnostic: "github.regex_timeout");
         }
+    }
+
+    private async Task<HttpResponseMessage> FetchLatestAsync(Uri endpoint, CancellationToken ct)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, endpoint);
+        request.Headers.UserAgent.ParseAdd("VersionCheck/1.0");
+        request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/vnd.github+json"));
+        return await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct);
+    }
+
+    private static bool TryResolveRepositoryRedirect(Uri endpoint, Uri? location, out Uri? redirect)
+    {
+        redirect = null;
+        if (location is null || !Uri.TryCreate(endpoint, location, out var target) ||
+            target.Scheme != "https" || target.IdnHost != "api.github.com" || !target.IsDefaultPort ||
+            target.UserInfo.Length != 0 || target.Query.Length != 0 || target.Fragment.Length != 0)
+            return false;
+        // GitHub redirects transferred repositories to their stable numeric ID.
+        var parts = target.AbsolutePath.Split('/');
+        if (parts.Length != 5 || parts[1] != "repositories" || parts[2].Length == 0 ||
+            !parts[2].All(char.IsAsciiDigit) || parts[3] != "releases" || parts[4] != "latest")
+            return false;
+        redirect = target;
+        return true;
+    }
+
+    private static async Task<LookupResult> ReadResponseAsync(HttpResponseMessage response, string owner,
+        string repository, Regex assetRegex, Regex? tagRegex, string ignoreVersion, CancellationToken ct)
+    {
+        if (!response.IsSuccessStatusCode) return ClassifyHttpFailure(response);
+        await response.Content.LoadIntoBufferAsync(MaxResponseBytes, ct);
+        await using var body = await response.Content.ReadAsStreamAsync(ct);
+        using var json = await JsonDocument.ParseAsync(body, cancellationToken: ct);
+        return ReadRelease(json.RootElement, owner, repository, assetRegex, tagRegex, ignoreVersion);
     }
 
     private static LookupResult ReadRelease(JsonElement release, string owner, string repository,
