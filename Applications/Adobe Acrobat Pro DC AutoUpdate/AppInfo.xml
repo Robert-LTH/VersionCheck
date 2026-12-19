@@ -8,7 +8,7 @@
         <Sources>
             <Source type="web-regex">
                 <Uri>https://www.adobe.com/devnet-docs/acrobatetk/tools/ReleaseNotesDC/</Uri>
-                <Pattern>href="continuous/[^"\r\n]+"&gt;&lt;span class="std std-ref"&gt;(?=[^&lt;]{1,250}&lt;/span&gt;)(?![^&lt;]*Mac(?:OS)?[\s-]*only)([0-9]{2}\.[0-9]{3}\.[0-9]{5})(?=\s+(?:\(Win(?:dows)?\)|(?:Planned|Optional|Out of cycle|Security) update))</Pattern>
+                <Pattern>href="continuous/[^"\r\n]+"&gt;&lt;span class="std std-ref"&gt;(?=[^&lt;]{1,250}&lt;/span&gt;)(?![^&lt;]*(?i:mac(?:os)?)[\s-]*only)([0-9]{2}\.[0-9]{3}\.[0-9]{5})(?=\s+(?:\(Win(?:dows)?\)|(?:Planned|Optional|Out of cycle|Security) update))</Pattern>
             </Source>
         </Sources>
         <format>
