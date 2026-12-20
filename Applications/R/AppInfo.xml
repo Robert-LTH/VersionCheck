@@ -19,14 +19,8 @@
         </format>
         -->
     <unknown>
-      <uri>https://ftp.acc.umu.se/mirror/CRAN/bin/windows/base/</uri>
-      <patterns>
-        <!-- All patterns should return a url which we can use for subsequent requests, the last pattern should return the version -->
-        <pattern>Download+R+(%5B0-9%5C.%5D%2B)+for+Windows</pattern>
-      </patterns>
-      <!-- Add as many ignoreversion as you like, versions listed here will be ignored.
-			<ignoreversion>1.0</ignoreversion>
-			-->
+      <uri>https://cran.r-project.org/bin/windows/base/</uri>
+      <patterns><pattern>Download%20R-%28%5B0-9%5D%2B%28%3F%3A%5C.%5B0-9%5D%2B%29%7B1%2C3%7D%29%20for%20Windows</pattern></patterns>
     </unknown>
     <!-- We assume that the folders with known versions are in the same folder as this file -->
     <known>

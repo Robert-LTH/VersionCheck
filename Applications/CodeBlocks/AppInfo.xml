@@ -20,7 +20,7 @@
         </format>
         -->
     <unknown>
-      <uri>http://www.codeblocks.org/downloads/binaries</uri>
+      <uri>https://www.codeblocks.org/downloads/binaries/</uri>
       <patterns>
         <!-- All patterns should return a url which we can use for subsequent requests, the last pattern should return the version -->
         <pattern>codeblocks-(%5B0-9%5C.%5D%2B)-setup.exe</pattern>

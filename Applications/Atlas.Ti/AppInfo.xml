@@ -19,10 +19,10 @@
         </format>
         -->
     <unknown>
-      <uri>https://atlasti.com/update-history</uri>
+      <uri>https://atlasti.com/updates</uri>
       <patterns>
         <!-- All patterns should return a url which we can use for subsequent requests, the last pattern should return the version -->
-        <pattern>Version+(%5B0-9%5C.%5D%2B)</pattern>
+        <pattern>swiper%5C.slideTo%5C%280%5C%29%22%3E%5Cs%2AWeb%5Cs%2A%3C%2Fa%3E%5B%5Cs%5CS%5D%7B1%2C800%7D%3Fswiper%5C.slideTo%5C%281%5C%29%22%3E%5Cs%2AWindows%5Cs%2A%3C%2Fa%3E%5B%5Cs%5CS%5D%7B1%2C900%7D%3Fswiper%5C.slideTo%5C%282%5C%29%22%3E%5Cs%2AMac%5Cs%2A%3C%2Fa%3E%5B%5Cs%5CS%5D%7B1%2C1200%7D%3F%3Cdiv%20class%3D%22swiper-slide%20swiper-no-swiping%22%3E%5B%5Cs%5CS%5D%2A%3F%3Cdiv%20class%3D%22swiper-slide%20swiper-no-swiping%22%3E%5Cs%2A%3Cdiv%20class%3D%22update-history__update%22%3E%5B%5Cs%5CS%5D%7B1%2C500%7D%3F%3Cdiv%20class%3D%22update__title%22%3E%5Cs%2AVersion%20%28%5B0-9%5D%2B%28%3F%3A%5C.%5B0-9%5D%2B%29%7B1%2C3%7D%29%5Cs%2A%3C%2Fdiv%3E</pattern>
       </patterns>
       <!-- Add as many ignoreversion as you like, versions listed here will be ignored.
 			<ignoreversion>1.0</ignoreversion>

@@ -25,15 +25,10 @@
             <pattern></pattern>
         </format>
         -->
-    <unknown>
-      <uri>https://github.com/Stellarium/stellarium/releases/latest</uri>
-      <patterns>
-        <!-- All patterns should return a url which we can use for subsequent requests, the last pattern should return the version -->
-        <pattern>stellarium-(%5B0-9%5C.%5D%2B)-win64.exe</pattern>
-      </patterns>
-      <!-- Add as many ignoreversion as you like, versions listed here will be ignored.
-			<ignoreversion>1.0</ignoreversion>
-			-->
+    <unknown type="github">
+      <owner>Stellarium</owner>
+      <repository>stellarium</repository>
+      <filter>^stellarium-[0-9.]+-qt6-win64\.exe$</filter>
     </unknown>
     <!-- We assume that the folders with known versions are in the same folder as this file -->
     <known>

@@ -13,13 +13,12 @@
         <tagPattern>^Audacity-([0-9.]+)$</tagPattern>
       </Source>
     </Sources>
-                <unknown>
-                        <uri>https://www.audacityteam.org</uri>
-                        <patterns>
-                                <pattern>Audacity+(%5B0-9%5C.%5D%2B)+Released</pattern>
-                        </patterns>
-                        <format></format>
-                </unknown>
+                <unknown type="github">
+      <owner>audacity</owner>
+      <repository>audacity</repository>
+      <filter>^audacity-win-[0-9.]+-x86_64\.msi$</filter>
+      <tagPattern>^Audacity-([0-9.]+)$</tagPattern>
+    </unknown>
 		<known>
 			<pattern>^([0-9\.]+)</pattern>
 			<format></format>
