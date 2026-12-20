@@ -20,14 +20,8 @@
         </format>
         -->
     <unknown>
-      <uri>https://zoom.us/download#client_4meeting</uri>
-      <patterns>
-        <!-- All patterns should return a url which we can use for subsequent requests, the last pattern should return the version -->
-        <pattern>(%3Fs)Zoom+Plugin+for+Microsoft+Outlook.*%5B%5Cr%7C%5Cn%7C%5Cr%5Cn%5Cs%5D%2BVersion+(%5B0-9%5C.%5D%2B)</pattern>
-      </patterns>
-      <!-- Add as many ignoreversion as you like, versions listed here will be ignored.
-			<ignoreversion>1.0</ignoreversion>
-			-->
+      <uri>https://support.zoom.com/hc/en/article?id=zm_kb&amp;sysparm_article=KB0069490</uri>
+      <patterns><pattern>%5Cbversion%5Cs%2B%28%5B0-9%5D%2B%28%3F%3A%5C.%5B0-9%5D%2B%29%7B3%7D%29%5Cs%2A%5C%28Windows%5C%29%5Cs%2A%3C%2F%28%3F%3Aa%7Ch3%29%3E</pattern></patterns>
     </unknown>
     <!-- We assume that the folders with known versions are in the same folder as this file -->
     <known>
