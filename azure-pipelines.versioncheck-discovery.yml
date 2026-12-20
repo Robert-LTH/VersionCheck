@@ -1,0 +1,20 @@
+# Steps template for a Windows or Linux job. Read-only version discovery.
+# It neither invokes the legacy PowerShell entry point nor downloads installers.
+steps:
+- task: UseDotNet@2
+  displayName: Install .NET 10 SDK
+  inputs:
+    packageType: sdk
+    version: '10.0.x'
+- script: dotnet build src/VersionCheck.Cli/VersionCheck.Cli.csproj --configuration Release
+  displayName: Build VersionCheck discovery CLI
+  workingDirectory: $(Build.SourcesDirectory)
+- script: dotnet run --no-build --configuration Release --project src/VersionCheck.Cli/VersionCheck.Cli.csproj -- discover --apps Applications --format jsonl > "$(Build.ArtifactStagingDirectory)/versioncheck-discovery.jsonl"
+  displayName: Check application versions
+  workingDirectory: $(Build.SourcesDirectory)
+- task: PublishPipelineArtifact@1
+  displayName: Publish version discovery report
+  condition: succeededOrFailed()
+  inputs:
+    targetPath: $(Build.ArtifactStagingDirectory)/versioncheck-discovery.jsonl
+    artifact: versioncheck-discovery

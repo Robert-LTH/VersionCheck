@@ -1,17 +1,44 @@
 # VersionCheck
-A simple version crawler
 
-Script that reads a xml-file and fetches information from the web about the latest available version for that application.
+VersionCheck's primary function is read-only version discovery. Use the .NET
+CLI for everyday version checks. It does not need PowerShell, download or
+execute installers, or create packages.
 
-  - Download to a folder of your choice
-  - Edit Set-ScriptSettings.ps1
-  - Run Set-ScriptSettings.ps1
-  - Run versionscript.ps1
+## Start with the .NET CLI
 
-Parameters
-  - -SendToTeams - Creates a list with applications that has UnknownVersion > KnownVersion and sends it to a Teams WebHook
-  - -Debug - Saves a transcript to $PSScriptRoot\Logs\transcript.log
-  - -DoDownload -  Creates ApplicationShare\AppName\NewVersion and copies a PSADT to the folder, the setup-file is saved to the Files folder of PSADT.
+Download the self-contained Windows or Linux x64 archive from the
+[latest release](https://github.com/Robert-LTH/VersionCheck/releases/latest).
+Use the AppInfo definitions from the matching repository checkout or your
+own catalog. For example, from that checkout (adjust the executable path to
+where you extracted the archive):
+
+```text
+./cli/VersionCheck.Cli discover --apps Applications
+./cli/VersionCheck.Cli discover --app Applications/AutoHotkey/AppInfo.xml
+```
+
+On Windows use `cli\VersionCheck.Cli.exe`. For machine-readable output, use
+`--format jsonl` with `--apps`. A missing, unsupported or failed lookup stays
+visible as an individual result; it is not silently retried by PowerShell.
+For Azure DevOps discovery-only jobs, use
+[`azure-pipelines.versioncheck-discovery.yml`](azure-pipelines.versioncheck-discovery.yml)
+on a Windows or Linux agent. The existing parity and packaging templates
+are separate.
+
+## Legacy Windows packaging
+
+PowerShell remains available for installer downloads, integrity and malware
+checks, PSADT staging, and the existing packaged-version/Teams reports.
+Keep using `versionscript.ps1` or `azure-pipelines.versioncheck.yml` for that
+workflow; its internal lookup and report contract are preserved. Neither
+the .NET discovery CLI nor its discovery-only pipeline replaces packaging.
+
+Configure the legacy workflow with `Set-ScriptSettings.ps1` or a settings
+file. Use `-DoDownload` to intentionally enable package download and PSADT
+staging, `-SendToTeams` to send its version report, and `-Debug` to save a
+transcript. Do not remove the PowerShell packaging implementation until its
+consumers and behavior have been verified against a replacement.
+
 ## Read remote installer versions without a full download
 
 The .NET 10 pilot reads Windows installer metadata over bounded HTTP byte
@@ -353,7 +380,7 @@ results are found or ignored, 1 for other lookup failures, 2 for invalid
 configuration or an empty catalog, and 130 for cancellation. The existing
 `discover --app <AppInfo.xml>` JSON output is unchanged.
 
-This is a discovery-only step toward retiring the PowerShell implementation.
+This is the primary version-check path; it does not replace legacy Windows packaging.
 The current .NET sources are GitHub Releases and web regex. Sources that are
 not registered are reported as unsupported, not treated as successful checks.
 Before retiring PowerShell, compare all active discovery source types and
